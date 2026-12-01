@@ -17,7 +17,7 @@ def node_a(state):
 def node_b(state):
     print("Executing node B...")
     if isinstance(state, dict):
-        step_count = state["step_count"]
+        step_count = state["step_count"]  #accedi al dict
     else:
         step_count = state.step_count
     print(f"Current step count from state: {step_count}")
