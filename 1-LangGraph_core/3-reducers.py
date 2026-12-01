@@ -1,6 +1,6 @@
 from langgraph.graph import StateGraph,  END, START
 from typing import Annotated, List, TypedDict
-
+from operator import add
 
 class StateWithoutReducers(TypedDict):
     count: int
@@ -18,11 +18,12 @@ initial_state = {
 }
 
 
-def run_example(name: str, state_schema:type, node_func:callable, initial_state:dict):
+def run_example(name: str, state_schema:type, node_func:callable, initial_state:dict):  #callable, quindi è la funct node_to_update che gli viene passata. che quindi nel graph diventa la funct del node 'update_node'. 
 
     print(f"--- Running Example {name} ---")
     graph = StateGraph(state_schema)
     graph.add_node("update_node", node_func)
+
     graph.add_edge(START, "update_node")
     graph.add_edge("update_node", END)
 
@@ -36,7 +37,7 @@ def run_example(name: str, state_schema:type, node_func:callable, initial_state:
 run_example(
     name="No reducer", 
     state_schema=StateWithoutReducers, 
-    node_func=node_to_update,
+    node_func= node_to_update,
     initial_state=initial_state
     )
 
@@ -48,11 +49,13 @@ def update_count(current, new):
 
 class StateWithReducers(TypedDict):
     count: Annotated[int, update_count]
-    animals: Annotated[List[str], add]
+    animals: Annotated[ list[str], add ]  #from operator import add
 
 run_example(
     name="With Reducers",
     state_schema=StateWithoutReducers,
-    node_func=node_to_update,
-    initial_state=initial_state
+    node_func= node_to_update,
+    initial_state= initial_state
 )
+
+

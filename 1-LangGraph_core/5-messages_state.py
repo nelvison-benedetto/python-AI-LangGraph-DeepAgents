@@ -6,16 +6,15 @@ from langchain_core.messages import HumanMessage, AIMessage, SystemMessage, Tool
 class MyGraphState(MessagesState):
     turn_count: int
 
-def user_node(state=MyGraphState)->dict:
+def user_node(state= MyGraphState)->dict:
     print("Executing 'user_node'...")
     return{
         "messages": HumanMessage(content="openai is the best company in the world!")
     }
 
-
 def ai_node(state: MyGraphState):
     print("Executing 'ai_node'...")
-    last_message = state["messages"][-1].content
+    last_message = state["messages"][-1].content  #retrieve the last mex
     print(f"Human prompt: {last_message}")
     response_content = f"I have received ur mex {last_message} however I am a fake response and can't responde.\n But at least my code is working"
     return {

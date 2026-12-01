@@ -1,19 +1,19 @@
 from typing import Annotated, TypedDict, List
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
-from langchain_core.messages import BaseMessage, HumanMessage
+from langchain_core.messages import BaseMessage, HumanMessage, AnyMessage
 from langchain_openai import ChatOpenAI
 
 llm = ChatOpenAI(model="gpt-4o")
 
 class AgentState(TypedDict):
-    messages: Annotated[List[BaseMessage], add_messages]
+    messages: Annotated[ list[AnyMessage ], add_messages]
 
 def chat_node(state: AgentState) -> dict:
     conversation_history = state["messages"]
-    response = llm.invoke(conversation_history)
+    response = llm.invoke(conversation_history)   #response è un AIMessage. llm.invoke runna OpenAI
     return {
-        "messages": response
+        "messages": response  #questo message grazie al reducer add_message verra accodato a field messages dello state.
     }
 
 graph = StateGraph(AgentState)
@@ -22,12 +22,12 @@ graph.add_node("chat_node", chat_node)
 graph.add_edge(START, "chat_node")
 graph.add_edge("chat_node", END)
 
-agent = graph.compile()
+agent = graph.compile()  #creazione app langgraph
 
 message1 = HumanMessage(content="Hello, my name is NB")
 
 turn1_state = agent.invoke({
-    "messages": message1
+    "messages": message1  #xk l'agent usa lo state, quindi si aspetta qualcosa come { "messages": [...]}
 })
 
 print("--- Graph after first run ---")
@@ -45,7 +45,7 @@ print("-"*10)
 
 message2 = HumanMessage(content="What is your favourite movie?")
 turn2_state = agent.invoke({
-    "messages": turn1_state["messages"] + [message2]  #ai risponde alle 2 domande
+    "messages": turn1_state["messages"] + [message2]  #ai risponde alle 2 domande. ovviamente di solito in realata si usa checkpointers & memory x far ricordare ad AI la conversation.
 })
 
 print("--- Graph after second run ---")
