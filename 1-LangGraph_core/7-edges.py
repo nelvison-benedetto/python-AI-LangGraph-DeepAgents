@@ -7,7 +7,6 @@ class GraphState(TypedDict):
     input: str
     execution_path: list[str]
 
-
 def node_a(state:GraphState)->dict:
     print("executing 'node_a'...")
     new_path = state.get("execution_path", []) + ["node_a"]  #[] è fallback, ["node_a"] è semplice text

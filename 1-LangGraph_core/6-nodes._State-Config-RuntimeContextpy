@@ -20,15 +20,15 @@ def plain_node(state:GraphState):
         "results": f"Hello, {state['input']}"
     }
 
-def node_with_config(state:GraphState, config:RunnableConfig):
+def node_with_config(state:GraphState, config:RunnableConfig):  #RunnableConfig viene passato automaticamente al nodo quando riceve param config.
     print("executing 'node_with_config'...")
-    thread_id = config.get("configurable", {}).get("thread_id")
+    thread_id = config.get("configurable", {}).get("thread_id")  #get il value 'ABC123'
     print(f"---accessed thread_id from config:{thread_id}---")
     return{"results":"config successful accessed"}
 
-def node_with_runtime(state:GraphState, runtime:Runtime[ContextSchema]):
+def node_with_runtime(state:GraphState, runtime:Runtime[ContextSchema]):  #Runtime 
     print("executing 'node_with_runtime'...")
-    user_id = runtime.context["user_id"]
+    user_id = runtime.context["user_id"]  #get value 'optimus prime' 
     print(f"---accessed user_id from the runtime: {user_id}---")
 
 builder = StateGraph(GraphState, context_schema=ContextSchema)
@@ -53,6 +53,12 @@ run_config = {
         "thread_id": "ABC123"
     }
 }
+#ma ci puoi mettere dentro anche 
+# "tags": ["production", "chatbot"],
+#     "metadata": {
+#         "environment": "production"
+#     },
+#     "recursion_limit": 25
 
 graph_context = {
     "user_id": "optimus prime"
