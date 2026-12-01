@@ -1,7 +1,6 @@
-
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
-from typing import Annotated, List, TypedDict
+from typing import Annotated, list, TypedDict
 
 class GraphState(TypedDict):
     input: str
@@ -21,14 +20,12 @@ def node_b(state:GraphState)->dict:
         "execution_path": new_path
     }
 
-
 def node_c(state:GraphState)->dict:
     print("executing 'node_c'...")
     new_path = state.get("execution_path", []) + ["node_c"]  #[] è fallback, ["node_a"] è semplice text
     return{
         "execution_path": new_path
     }
-
 
 def shoud_continue(state:GraphState):  #decide quale nodo eseguire dopo node_a
     print("evaluating conditional edge")
@@ -53,7 +50,6 @@ builder.add_edge("node_c", END)
 
 graph = builder.compile()
 
-
 ## now testing
 
 initial_state1= {
@@ -63,7 +59,5 @@ initial_state1= {
 final_state1 = graph.invoke(initial_state1)
 
 print(final_state1)
-
-
 
 
