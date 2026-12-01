@@ -24,7 +24,7 @@ def ai_node(state: MyGraphState):
 def counter_node(state:MyGraphState):
     print(f"executing 'counter_node'...")
     return {
-        "turn_count": state["turn_count"]+1
+        "turn_count": state["turn_count"]+1  #xk l'agent si aspetta uno state, quindi {"turn_count": N} 
     }
 
 graph = StateGraph(MyGraphState)

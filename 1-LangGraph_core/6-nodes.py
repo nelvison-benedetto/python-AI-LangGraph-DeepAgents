@@ -16,7 +16,9 @@ class ContextSchema(TypedDict):
 
 def plain_node(state:GraphState):
     print(f"executing 'plain_node'...")
-    return {"results": f"Hello, {state['input']}"}
+    return {
+        "results": f"Hello, {state['input']}"
+    }
 
 def node_with_config(state:GraphState, config:RunnableConfig):
     print("executing 'node_with_config'...")
