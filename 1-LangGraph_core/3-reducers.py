@@ -4,7 +4,7 @@ from typing import Annotated, List, TypedDict
 
 class StateWithoutReducers(TypedDict):
     count: int
-    animals: List[str]
+    animals: list[str]
 
 def node_to_update(state: StateWithoutReducers) -> dict:
     return{

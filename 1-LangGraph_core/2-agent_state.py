@@ -3,7 +3,7 @@ from langgraph.graph import StateGraph, START, END
 from typing import Annotated, List, TypedDict
 from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, AnyMessage
 from dataclasses import dataclass, field
 
 
@@ -28,6 +28,7 @@ def node_b(state):
 
 def build_and_run_graph(state_schema, initial_state):
     print(f"\n--- Building and Running graph with state schema {state_schema.__name__ if hasattr(state_schema, '__name__') else 'Dictionary'}")
+        #in python molte classi e funct hanno attributo speciale __name__ (se state_schema è un dict, allora __name__ sara 'dict'). hasattr() verifica condition 'state_schema ha attributo __name__?', fallback str 'Dictionary'
     graph = StateGraph(state_schema)
     graph.add_node("node_a", node_a)
     graph.add_node("node_b",node_b)
@@ -41,7 +42,6 @@ def build_and_run_graph(state_schema, initial_state):
     print("\n Final State:")
     print(final_state)
     print("-"*40)
-
 
 ########## using dict semplice (i campi verranno overrides)
 
@@ -57,13 +57,13 @@ def create_dict_state():
 
 ########## using dataclass
 
-@dataclass
+@dataclass  #senza dataclass, dovresti per questa classe scrivere tutto ' def __init__(self, message=none,...) self.messages = messages if messages is not None else [] ...'. quindi è MOOOLTO comodo!
 class DataclassState:
-    messages: Annotated[list, add_messages] = field(default_factory=list)
-    step_count: Annotated[int, custom_add] = 0
+    messages: Annotated[list, add_messages] = field(default_factory=list)  #Annotated[tipo, metadato] ma per langgraph questo metadato add_messages applica il reducer. field setta il default cioe quando viene creata una nuova istanza di questa class viene creata una lista vuota.
+    step_count: Annotated[int, custom_add] = 0  #custom_add è il tuo reducer personalizzato. quindi e.g.lo stato attuale è step_count = 2, poi un nodo return {}"step_count": 1} quindi viene usata questa custom function x update questo field.
     private_data: str = ""
 
-build_and_run_graph(DataclassState, DataclassState())
+build_and_run_graph( DataclassState, DataclassState() )  #classe stessa, e nuova istanza (che diventa il param initial_state a destinazione)
 
 ########## using 🔥TypeDict
 
@@ -71,8 +71,8 @@ def custom_add(current: int, new:int) -> int:
     return current + new
 
 class TypeDictState(TypedDict):
-    messages : Annotated[List[str], add_messages]
-    step_count: Annotated[int, custom_add]
+    messages : Annotated[list[AnyMessage], add_messages]  #add_messages è di langgraph, reducer per accodare e.g.Humanmessage-AIMessage-ect
+    step_count: Annotated[int, custom_add]   #custom_add è il tuo reducer customizzato, che runna quando questo field deve essere update
     private_data: str
 
 # build_and_run_graph(TypeDictState, {
@@ -84,7 +84,7 @@ class TypeDictState(TypedDict):
 ########## using Pydantic BaseModel
 
 class PydanticState(BaseModel):
-    messages: Annotated[List[BaseMessage], add_messages] = Field(default_factory=list)
+    messages: Annotated[list[BaseMessage], add_messages] = Field(default_factory=list)  #consigliato Anymessage rispetto a BaseMessage (base dei type HumanMessage ect), è leggermente migliore
     step_count: Annotated[int, custom_add] = Field(default=0)
     private_data: str=Field(default="")
 
