@@ -1,4 +1,3 @@
-
 from typing import Annotated, List, TypedDict
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
@@ -12,7 +11,7 @@ from pydantic import BaseModel, Field
 class OverallState(TypedDict):
     research_topic: str
     sources: List[str]
-    worker_findings: Annotated[List[dict], add]
+    worker_findings: Annotated[list[dict], add]
     final_report: str
 
 class WorkerState(TypedDict):
@@ -21,8 +20,8 @@ class WorkerState(TypedDict):
     reseach_topic: str
 
 
-class ResearchPlan(BaseModel):
-    sources: List[str] = Field(
+class ResearchPlan(BaseModel):  #template x output strutturato
+    sources: List[str] = Field(   #pydantic x definire e validare la struttura dati
         description="List of specific research sources/aspects to investigate",
         max_length=5
     )
@@ -67,121 +66,88 @@ def plan_research(state=OverallState)->OverallState:
         "sources": research_plan.sources
     }
 
-
 # Worker Node
 def research_worker(state: WorkerState) -> OverallState:
-
     worker_id = state["worker_id"]
     source = state["source"]
-
     print(f"🔍 WORKER {worker_id}: Researching '{source}'...")
-
     prompt = f"""You are a specialized researcher investigating: {state['research_topic']}
-
     Your specific focus area: {source}
-
     Conduct thorough research on this aspect and provide:
-
     1. KEY FINDINGS (3-5 specific points)
     - What are the most important discoveries or facts?
-    
     2. DATA & STATISTICS
     - Relevant numbers, percentages, or quantitative information
-    
     3. INSIGHTS & ANALYSIS
     - What does this information mean?
     - How does it relate to the broader topic?
-    
     4. SOURCES & CREDIBILITY
     - Types of sources you would consult (academic, industry, government, etc.)
-    
     5. IMPLICATIONS
     - Why does this matter for understanding the overall topic?
-
     Be specific, factual, and provide depth on this particular aspect."""
 
     response = llm.invoke(prompt).content
-
     findings = {
         "worker_id": worker_id,
         "source": source,
         "content": response
     }
-
     print(f"✅ WORKER {worker_id}: Research Complete\n")
-
     return {
         "worker_findings": [findings]
     }
-
 
 # Synthesizer
 def synthesize_report(state: OverallState) -> OverallState:
     print("="*70)
     print("📝 SYNTHESIZER: Combining insights from all workers")
     print("="*70)
-
     print(f"Processing findings from {len(state['worker_findings'])} research sources")
-
     all_findings = "\n\n" + "="* 70 + "\n\n"
     all_findings += "\n\n".join([
         f"RESEARCH AREA {f['worker_id']}: {f['source']}\n{'-'*70}\n{f['content']}" for f in state["worker_findings"]
     ])
-
     prompt = f"""You are synthesizing a comprehensive research report on: {state['research_topic']}
-
     You have received detailed findings from {len(state['worker_findings'])} specialized researchers, 
     each investigating a different aspect of this topic.
-
     RESEARCH FINDINGS:
     {all_findings}
-
     Create a cohesive, well-structured research report (500-700 words) with the following sections:
-
     1. EXECUTIVE SUMMARY (2-3 sentences)
     - Provide a high-level overview of the key takeaways
-
     2. INTRODUCTION
     - Context and importance of this topic
     - Scope of this research
-
     3. KEY FINDINGS
     - Integrate insights from all research areas
     - Organize thematically rather than by source
     - Use specific data and examples
-
     4. ANALYSIS & SYNTHESIS
     - Identify patterns across different research areas
     - Highlight connections and relationships
     - Note any contradictions or tensions
-
     5. IMPLICATIONS
     - What do these findings mean?
     - Who is affected and how?
-
     6. CONCLUSIONS
     - Main takeaways
     - Areas for further research
-
     IMPORTANT: 
     - Write this as a unified, flowing report, NOT as separate sections from each researcher
     - Integrate findings naturally across themes
     - Use specific examples and data from the research
     - Make it professional and authoritative"""
-
+    
     final_report = llm.invoke(prompt).content
-
     print("✅ SYNTHESIZER: Final report Complete\n")
-
     return {
         "final_report": final_report
     }
 
 #Contional Edge function
 def create_research_workers(state: OverallState):
-
     print("🚏 DISPATCHER: Creating research workers dynamically...")
-
     return [
         Send("research_worker", {
             "source": source,
@@ -190,7 +156,6 @@ def create_research_workers(state: OverallState):
         })
         for i, source in enumerate(state["sources"])
     ]
-
 
 # Build Graph
 builder = StateGraph(OverallState)

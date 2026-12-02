@@ -217,7 +217,6 @@ def should_continue(state: OptimizationState) -> Literal["optimizer", "end"]:
 
     return "optimizer"
 
-
 # Build the Graph
 
 builder = StateGraph(OptimizationState)
