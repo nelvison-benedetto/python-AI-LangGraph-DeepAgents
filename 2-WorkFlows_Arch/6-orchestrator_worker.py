@@ -1,12 +1,13 @@
 from typing import Annotated, List, TypedDict
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
-
 from langchain_openai import ChatOpenAI
 from langgraph.types import Send
 from operator import add
 from pydantic import BaseModel, Field
 
+
+#pattern Orchestrator-Worker 
 
 class OverallState(TypedDict):
     research_topic: str
@@ -66,7 +67,7 @@ def plan_research(state=OverallState)->OverallState:
         "sources": research_plan.sources
     }
 
-# Worker Node
+#Worker Node
 def research_worker(state: WorkerState) -> OverallState:
     worker_id = state["worker_id"]
     source = state["source"]
@@ -98,7 +99,7 @@ def research_worker(state: WorkerState) -> OverallState:
         "worker_findings": [findings]
     }
 
-# Synthesizer
+#Synthesizer
 def synthesize_report(state: OverallState) -> OverallState:
     print("="*70)
     print("📝 SYNTHESIZER: Combining insights from all workers")
@@ -157,7 +158,7 @@ def create_research_workers(state: OverallState):
         for i, source in enumerate(state["sources"])
     ]
 
-# Build Graph
+#Build Graph
 builder = StateGraph(OverallState)
 
 builder.add_node("orchestrator", plan_research)
@@ -196,6 +197,4 @@ print("="*70)
 print(f"FINAL SYNTHESIZED RESULT")
 print("="*70)
 print(result["final_report"])
-
-
 
