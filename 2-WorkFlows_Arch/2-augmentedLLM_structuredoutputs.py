@@ -7,7 +7,6 @@ from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 import json
 
-
 #setti che LLM deve restituire informazioni in una struttura precisa, anziché una risposta in testo libero
 
 class ProductReview(BaseModel):  #struttura che voglio ottenere. con Pydantic definisci e validi la struttura dati

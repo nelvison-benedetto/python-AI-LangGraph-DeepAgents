@@ -2,9 +2,10 @@
 from typing import TypedDict, List, Annotated
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
-
 from langchain_openai import ChatOpenAI
 
+
+#1.generate_draft -> 2.fact_check -> 3.improve_content -> 4.format_output, ogni fase utilizza il risultato della fase precedente per svolgere un compito più specifico.
 
 class ContentState(TypedDict):
     topic: str
@@ -29,7 +30,6 @@ def generate_draft(state: ContentState)->ContentState:
         "draft": draft
     }
 
-
 def fact_check(state: ContentState)->ContentState:
     prompt=f"""
     review the following blog post draft for factual accuracy and consistency: {state['draft']} identity: 
@@ -38,14 +38,12 @@ def fact_check(state: ContentState)->ContentState:
     3. statements that need citations
     provide a brief report.
     """
-
     fact_check_results = llm.invoke(prompt).content
     print("===STEP 2: fact check complete ===")
     print (fact_check_results[:150]+"...\n")
     return {
         "fact_check_results": fact_check_results
     }
-
 
 def improve_content(state:ContentState)->ContentState:
     prompt= f"""
@@ -61,7 +59,6 @@ def improve_content(state:ContentState)->ContentState:
     return {
         "improved_content": improved
     }
-
 
 def format_output(state: ContentState)->ContentState:
     prompt= f"""
@@ -80,7 +77,6 @@ def format_output(state: ContentState)->ContentState:
     return {
         "final_draft": final
     }
-
 
 builder = StateGraph(ContentState)
 builder.add_node(generate_draft)
@@ -103,7 +99,4 @@ print("\n"+"="*10)
 print("final result")
 print("="*10)
 print(result["final_output"])
-
-
-
 

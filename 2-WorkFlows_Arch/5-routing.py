@@ -11,17 +11,17 @@ class SupportState(TypedDict):
     response: str
     tools_used: list[str]
 
-llm = ChatOpenAI(model="gpt-4o")
-
-class QueryClassification(BaseModel):
+class QueryClassification(BaseModel):  #template x output llm strutturato
     category: Literal["billing", "technical", "refund", "general"]
     confidence: float = Field(description="confidence score 0-1")
     reasoning: str = Field(description="why this category was chosen")
 
+llm = ChatOpenAI(model="gpt-4o")
+
 
 def classify_query(state:SupportState)->SupportState:
     print("\n router: analyzing customer query...")
-    classifier_llm= llm.with_structured_output(QueryClassification)
+    classifier_llm= llm.with_structured_output(QueryClassification)  #output llm strutturato
     prompt = f"""
     classify the following customers support query into one of these categories: 
     - billing: questions about invoices, payments, charges, pricing
@@ -32,7 +32,6 @@ def classify_query(state:SupportState)->SupportState:
     customer query: {state['customer_query']}
     classify accurately based on the primary intend.
     """
-
     classification = classifier_llm.invoke(prompt)
     print(f"category: {classification.category}")
     print(f"confidence: {classification.confidence: .2f}")
@@ -40,7 +39,6 @@ def classify_query(state:SupportState)->SupportState:
     return {
         "query_category": classification.category            
     }
-    print()
 
 def handle_billing(state:SupportState)->SupportState:
     print("billing handler: processing billing query")
@@ -60,7 +58,6 @@ def handle_billing(state:SupportState)->SupportState:
         "tools_used": ["billing_database", "payment_processor"]
     }
 
-
 def handle_technical(state:SupportState)->SupportState:
     print("technical hanlder: processing technical query")
     prompt=f"""
@@ -79,7 +76,6 @@ def handle_technical(state:SupportState)->SupportState:
         "response": response,
         "tools_used": ["knowledge_base", "bug_tracker", "system_logs"]
     }
-
 
 def handle_refund(state:SupportState)->SupportState:
     print("technical hanlder: processing refund query...")
@@ -118,7 +114,6 @@ def handle_general(state:SupportState)->SupportState:
         "response": response,
         "tools_used": ["knowledge_base", "faq_database"]
     }
-
 
 def route_query(state:SupportState)->Literal["billing","technical", "refund","general"]:
     print(f"routing: directing to {state['query_category']} handler...\n")
