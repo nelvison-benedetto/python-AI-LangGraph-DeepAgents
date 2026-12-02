@@ -32,7 +32,9 @@ def classify_query(state:SupportState)->SupportState:
     customer query: {state['customer_query']}
     classify accurately based on the primary intend.
     """
-    classification = classifier_llm.invoke(prompt)
+
+    classification = classifier_llm.invoke(prompt)   #return da llm output strutturato con forma di QueryClassification
+
     print(f"category: {classification.category}")
     print(f"confidence: {classification.confidence: .2f}")
     print(f"reasoning: {classification.reasoning}\n")
@@ -115,10 +117,9 @@ def handle_general(state:SupportState)->SupportState:
         "tools_used": ["knowledge_base", "faq_database"]
     }
 
-def route_query(state:SupportState)->Literal["billing","technical", "refund","general"]:
+def route_query(state:SupportState)->Literal["billing","technical", "refund","general"]:  #return semplicemente il nome del node verso cui andrò il flow. è differente dal routing usando Command()
     print(f"routing: directing to {state['query_category']} handler...\n")
     return state['query_category']
-
 
 builder = StateGraph(SupportState)
 builder.add_node("classify_query", classify_query)
@@ -162,6 +163,4 @@ print(f"="*10)
 print(f"final response ({result['query_category'].upper()})")
 print(result['response'])
 print(f"\n tools used: {','.join(result['tools_used'])}")
-
-
 
