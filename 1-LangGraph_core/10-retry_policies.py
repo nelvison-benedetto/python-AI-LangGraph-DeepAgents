@@ -1,5 +1,5 @@
 
-from typing import List, Annotated, TypedDict
+from typing import list, Annotated, TypedDict
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.messages import add_messages
 

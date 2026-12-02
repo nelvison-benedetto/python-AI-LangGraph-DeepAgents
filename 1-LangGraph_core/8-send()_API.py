@@ -8,13 +8,13 @@ from langgraph.types import Send
 
 class OverallState(TypedDict):
     topic: str
-    subtopics: List[str]
-    research_results: Annotated[List[str], add]
+    subtopics: list[str]
+    research_results: Annotated[list[str], add]
     final_report: str
 
 class ResearchState(TypedDict):
     subtopic: str
-    research_results: List[str]
+    research_results: list[str]
 
 def generate_subtopics(state:OverallState):
     topic=state['topic']
@@ -47,7 +47,23 @@ def compile_report(state:OverallState):
 
 def continue_to_research(state:OverallState):
     return [
-        Send("research_subtopic", {"subtopic":s}) for s in state["subtopics"]
+        Send("research_subtopic", {"subtopic":s}) for s in state["subtopics"]   #Conditional Edge con Dynamic Parallelism. visto che ho 3 items in subtopics di OverallState, allora invia 3 istruzioni Send IN PARALLELO(o quasi, visto che sono nella stessa task) al nodo research_subtopic, che riceve l'input (NON AGGIORNA LO STATE IMMEDIATAMENTE, quello avviene con il return{} )
+        #cre 3 obj Send
+#     [
+#     Send(
+#         "research_subtopic",
+#         {"subtopic": "AI - history"}
+#     ),
+#     Send(
+#         "research_subtopic",
+#         {"subtopic": "AI - current trends"}
+#     ),
+#     Send(
+#         "research_subtopic",
+#         {"subtopic": "AI - future outlook"}
+#     )
+#     ]
+    #quindi il primo ad essere passato al node research_subtopic è '{"subtopic": "AI - history"}', quindi in quel nodo  subtopic= state['subtopic'] return 'AI - history'.
     ]
 
 
