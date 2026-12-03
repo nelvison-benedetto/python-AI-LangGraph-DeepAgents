@@ -7,11 +7,11 @@ from operator import add
 from pydantic import BaseModel, Field
 
 
-#pattern Orchestrator-Worker 
+#pattern Orchestrator-Worker : Orchestrator(pianifica la ricerca e decide quali attività assegnare) + Worker(eseguono in parallelo le singole attività) + Synthesizer(raccoglie i risultati e genera il report finale). con Send runni in parallelo i nodes che decide il Orchestrator che devono partire
 
 class OverallState(TypedDict):
     research_topic: str
-    sources: List[str]
+    sources: list[str]
     worker_findings: Annotated[list[dict], add]
     final_report: str
 
