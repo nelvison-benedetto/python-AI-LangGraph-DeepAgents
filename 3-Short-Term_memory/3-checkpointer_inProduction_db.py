@@ -1,10 +1,12 @@
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, START, END, MessagesState
 #from langgraph.checkpoint.memory import MemorySaver
-from langgraph.checkpoint.postgres import PostgresSaver
+from langgraph.checkpoint.postgres import PostgresSaver  #🔥🔥x Checkpointer che salva su PostgreSQL
 from langchain_core.messages import HumanMessage
 
-DB_URI = "postgresql://postgres:root@localhost:5432/langgraph_stm?sslmode=disable"
+
+DB_URI = "postgresql://postgres:root@localhost:5432/langgraph_stm?sslmode=disable"   #postgreSQL x memory persistente x short-term memory
+
 
 llm = ChatOpenAI(model="gpt-4o")
 
@@ -16,6 +18,7 @@ def chatbot(state: MessagesState):
 
 builder = StateGraph(MessagesState)
 builder.add_node(chatbot)
+
 builder.add_edge(START, "chatbot")
 builder.add_edge("chatbot", END)
 

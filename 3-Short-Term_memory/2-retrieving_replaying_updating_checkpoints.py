@@ -5,6 +5,12 @@ from typing import TypedDict, Literal
 from pydantic import BaseModel, Field
 
 
+# graph.get_state() -> recupera lo snapshot corrente
+# graph.get_state_history() -> recupera tutti gli snapshot storici
+# graph.invoke() -> esegue o riprende il workflow
+# graph.update_state() -> modifica lo State creando un nuovo checkpoint
+
+
 #Define state
 class DocumentState(TypedDict):
     """State for document processing workflow"""
