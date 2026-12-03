@@ -119,7 +119,9 @@ builder.add_edge("finalize", END)
 
 #Compile with checkpointer
 checkpointer = MemorySaver()
-graph = builder.compile(checkpointer=checkpointer)   #build graph WITH CHECHPOINTER!! cmnq ricorda che resta in RAM 
+graph = builder.compile(checkpointer=checkpointer)   #build graph WITH CHECHPOINTER!! save in RAM, ed un checkpoint salva anche info about l'esecution (cosi puo riprendere l'esecuzione finche RAM ok)
+#thread_id identifica un thread di esecuzione (e.g.se ci sono 3 users che stanno processando 3 docs, ognuno di quei processi ha un id), mentre invece checkpoint_id è l'identificatore di uno specifico snapshot all'interno del thread
+
 
 # ==================================================================
 # INITIAL EXECUTION
@@ -162,7 +164,8 @@ print("-"* 50)
 print("Current Graph State")
 print("-"* 50)
 
-current_state = graph.get_state(config)
+current_state = graph.get_state(config)  #get_state x return snapshot PIU RECENTE di un thread, reutn un obj StateSnapshot, puoi accedere a e.g.current_state.values(i dati dello state)/.next(i prossimi nodi da eseguire)/.config(configurazione e checkpoint ID)/.metadata(metadati del checkpoint)/.created_at(data di creazione)/.parent_config(configurazione del checkpoint precedente)
+
 
 # print_snapshot_data(current_state)
 
@@ -215,8 +218,6 @@ print(f"Quality Score: {replay['quality_score']}/10") """
 """ Updating State """
 
 
-current_state = graph.get_state(config)
-
 print("-"*50)
 print("Current State (Before Manual Override)")
 print("-"*50)
@@ -239,3 +240,51 @@ print("-"*50)
 print("Updated State (After Manual Override)")
 print("-"*50)
 print_snapshot_data(updated_state)
+
+
+#
+#history = list(graph.get_state_history(config))   #all history (list of checkpointers, dal piu recente->piu old) of a target threat
+#
+#GET INFO OF TARGET CHECKPOINT
+# history = list(graph.get_state_history(config))
+# for i, checkpoint in enumerate(history):
+
+#     print(
+#         i,
+#         checkpoint.values.get("processing_stage"),
+#         checkpoint.config["configurable"]["checkpoint_id"]
+#     )
+# selected_checkpoint = history[2]
+# print(selected_checkpoint.values)
+# checkpoint_id = selected_checkpoint.config[
+#     "configurable"
+# ]["checkpoint_id"]
+# old_config = {
+#     "configurable": {
+#         "thread_id": thread_id,
+#         "checkpoint_id": checkpoint_id
+#     }
+# }
+# old_state = graph.get_state(old_config)
+# print(old_state.values)
+#
+#SE VUOI RIPRENDERE ESECUZIONE DI UN CHECKPOINT GIA SALVATO 
+#graph.invoke(None, replay_config)   #None xk non vuoi iniziare nuova esecuzione
+#
+#UPDATE STATE MODIFICA MANUALE SENZA DOVER RIESEGUIRE I NODES
+# graph.update_state(
+#     config,
+#     {
+#         "quality_score": 9,
+#         "approved": True,
+#         "processing_stage": "manually_approved",
+#         "issues_found": []
+#     }
+# )
+# graph.update_state(  #intervieni direttamente
+#     config,
+#     {
+#         "quality_score": 9,
+#         "approved": True
+#     }
+# )
