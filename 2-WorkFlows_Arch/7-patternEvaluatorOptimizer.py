@@ -102,7 +102,7 @@ def evaluate_description(state: OptimizationState) -> OptimizationState:   #Eval
     print(f"\n{'='*70}")
     print(f"🔍 EVALUATOR: Reviewing Description....")
     print(f"{'='*70}")
-    evaluator_llm = gemini_llm.with_structured_output(Evaluation)
+    evaluator_llm = gemini_llm.with_structured_output(Evaluation)  #template x output llm strutturato
     prompt = f"""Evaluate this product description objectively:
         Product: {state['product_name']}
         Target Audience: {state['target_audience']}
@@ -121,7 +121,7 @@ def evaluate_description(state: OptimizationState) -> OptimizationState:   #Eval
         - Specific weaknesses (what needs improvement)
         - Actionable feedback for the next iteration
         Be objective and constructive."""
-    evaluation = evaluator_llm.invoke(prompt)
+    evaluation = evaluator_llm.invoke(prompt)  #output in llm strutturato
     print(f"Evaluation Results")
     print("-" * 70)
     print(f"Overall Score: {evaluation.overall_score}/10")
@@ -148,17 +148,17 @@ def evaluate_description(state: OptimizationState) -> OptimizationState:   #Eval
         "approved": evaluation.is_approved,
         "feedback": evaluation.specific_feedback
     }
-    history = state.get("iteration_history", [])
+    history = state.get("iteration_history", [])  #[] è fallback
     history.append(iteration_record)
     return {
-        "evaluation_result": evaluation.model_dump(),
+        "evaluation_result": evaluation.model_dump(),  #
         "feedback": evaluation.specific_feedback,
         "is_approved": evaluation.is_approved,
         "iteration_history": history
     }
 
 
-def should_continue(state: OptimizationState) -> Literal["optimizer", "end"]:
+def should_continue(state: OptimizationState) -> Literal["optimizer", "end"]:   #rounting to node "optimizer" or "end"
     if state["is_approved"]:
         print("\n✅ SUCCESS: Description Approved!")
         return "end"
@@ -168,19 +168,20 @@ def should_continue(state: OptimizationState) -> Literal["optimizer", "end"]:
     print(f"\n CONTINUING: Routing back to optimizer for iteration {state['iteration_count']}")
     return "optimizer"
 
-# Build the Graph
+
 builder = StateGraph(OptimizationState)
 builder.add_node("optimizer", generate_description)
 builder.add_node("evaluator", evaluate_description)
+
 builder.add_edge(START, "optimizer")
 builder.add_edge("optimizer", "evaluator")
 builder.add_conditional_edges(
-    "evaluator",
-    should_continue,
+    "evaluator",   #routing from where
+    should_continue,   #funct condition
     {
         "optimizer": "optimizer",
         "end": END
-    }
+    }   #lista possibili node ending after the function
 )
 graph = builder.compile()
 print("="*70)
