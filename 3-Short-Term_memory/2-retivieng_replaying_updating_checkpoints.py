@@ -30,37 +30,27 @@ def intake_document(state: DocumentState):
     """Receive and log document"""
     print(f"\n📄 INTAKE: Processing '{state['document_title']}'")
     print(f"   Content length: {len(state['document_content'])} characters")
-    
     return {
         "processing_stage": "intake_complete"
     }
-
 
 # Node 2: Initial Analysis
 def analyze_quality(state: DocumentState):
     """Analyze document quality"""
     print(f"\n🔍 ANALYSIS: Evaluating quality...")
-    
     analyzer_llm = llm.with_structured_output(QualityAnalysis)
-    
     prompt = f"""Analyze this document for quality:
-
         Title: {state['document_title']}
         Content: {state['document_content']}
-
         Evaluate for:
         - Clarity and structure
         - Grammar and spelling
         - Completeness
         - Professional tone
-
         Provide a score (1-10) and list specific issues."""
-    
     analysis = analyzer_llm.invoke(prompt)
-    
     print(f"   Quality Score: {analysis.score}/10")
     print(f"   Issues Found: {len(analysis.issues)}")
-    
     return {
         "processing_stage": "analysis_complete",
         "quality_score": analysis.score,
@@ -68,45 +58,33 @@ def analyze_quality(state: DocumentState):
         "approved": analysis.recommendation == "approve"
     }
 
-
 # Node 3: Revision
 def revise_document(state: DocumentState):
     """Revise document based on issues"""
     print(f"\n✏️  REVISION: Improving document...")
-    
     issues_text = "\n".join([f"- {issue}" for issue in state['issues_found']])
-    
     prompt = f"""Revise this document to address these issues:
-
         Original:
         {state['document_content']}
-
         Issues to fix:
         {issues_text}
-
         Provide an improved version (keep it concise, around same length)."""
-    
     revised_content = llm.invoke(prompt).content
-    
     print(f"Revisions applied: {len(state['issues_found'])} issues addressed")
-    
     return {
         "processing_stage": "revision_complete",
         "document_content": revised_content,
         "revisions_made": state['issues_found']  # Track what was revised
     }
 
-
 # Node 4: Final Approval
 def finalize_document(state: DocumentState):
     """Mark document as complete"""
     print(f"\n✅ FINALIZED: Document approved and ready")
-    
     return {
         "processing_stage": "finalized",
         "approved": True
     }
-
 
 # Routing
 def route_after_analysis(state: DocumentState) -> Literal["revise", "finalize"]:
@@ -117,7 +95,6 @@ def route_after_analysis(state: DocumentState) -> Literal["revise", "finalize"]:
     else:
         print("\n→ Routing to revise (needs improvement)")
         return "revise"
-    
 
 # Build graph
 builder = StateGraph(DocumentState)
@@ -140,20 +117,16 @@ builder.add_conditional_edges(
 builder.add_edge("revise", "analyze")  # Re-analyze after revision
 builder.add_edge("finalize", END)
 
-
 # Compile with checkpointer
 checkpointer = MemorySaver()
 graph = builder.compile(checkpointer=checkpointer)
-
 
 # ==================================================================
 # INITIAL EXECUTION
 # ==================================================================
 
 thread_id = "doc_review_001"
-
 config = {"configurable": {"thread_id": thread_id}}
-
 initial_input = {
     "document_title": "Q4 Sales Report",
     "document_content": "Sales went up this quarter. We did good. Revenue increased.",
@@ -163,22 +136,16 @@ initial_input = {
     "revisions_made": [],
     "approved": False
 }
-
 result = graph.invoke(initial_input, config=config)
-
 
 """ Retrieving State """
 def print_snapshot_data(snapshot_state):
-
     thread_id = snapshot_state.config["configurable"]["thread_id"]
     print(f"Thread ID: {thread_id}")
-
     checkpoint_id = snapshot_state.config["configurable"]["checkpoint_id"]
     print(f"Checkpoint ID: {checkpoint_id}")
-
     next_nodes = snapshot_state.next if snapshot_state.next else "None (workflow complete)"
     print(f"Next Nodes -> {next_nodes}")
-
     print(f"\nState Values:")
     print(f"Title: {snapshot_state.values.get('document_title', 'N/A')}")
     print(f"Stage: {snapshot_state.values.get('processing_stage', 'N/A')}")
@@ -249,7 +216,6 @@ print("-"*50)
 print("Current State (Before Manual Override)")
 print("-"*50)
 print_snapshot_data(current_state)
-
 print("\n Manual Override: Document Approval")
 
 graph.update_state(

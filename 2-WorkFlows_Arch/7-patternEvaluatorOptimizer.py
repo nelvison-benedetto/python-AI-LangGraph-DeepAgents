@@ -151,7 +151,7 @@ def evaluate_description(state: OptimizationState) -> OptimizationState:   #Eval
     history = state.get("iteration_history", [])  #[] è fallback
     history.append(iteration_record)
     return {
-        "evaluation_result": evaluation.model_dump(),  #
+        "evaluation_result": evaluation.model_dump(),  #model_dump() fa obj pydantic -> dict normale
         "feedback": evaluation.specific_feedback,
         "is_approved": evaluation.is_approved,
         "iteration_history": history
