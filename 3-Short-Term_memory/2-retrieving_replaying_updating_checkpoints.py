@@ -119,7 +119,7 @@ builder.add_edge("finalize", END)
 
 #Compile with checkpointer
 checkpointer = MemorySaver()
-graph = builder.compile(checkpointer=checkpointer)   #build graph WITH CHECHPOINTER!!
+graph = builder.compile(checkpointer=checkpointer)   #build graph WITH CHECHPOINTER!! cmnq ricorda che resta in RAM 
 
 # ==================================================================
 # INITIAL EXECUTION
@@ -141,7 +141,7 @@ initial_input = {
     "approved": False
 }
 
-result = graph.invoke(initial_input, config=config)
+result = graph.invoke(initial_input, config=config)  #avvia il workflow con initial_input -> associa l'esecuzione al thread doc_review_001 -> esegui i nodes del graph -> salva AUTOMATICAMENTE i checkpoint attraverso MemorySaver
 
 """ Retrieving State """
 def print_snapshot_data(snapshot_state):
