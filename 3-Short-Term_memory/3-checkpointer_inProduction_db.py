@@ -22,7 +22,7 @@ builder.add_node(chatbot)
 builder.add_edge(START, "chatbot")
 builder.add_edge("chatbot", END)
 
-with PostgresSaver.from_conn_string(DB_URI) as checkpointer:
+with PostgresSaver.from_conn_string(DB_URI) as checkpointer:  #crea connessione postgresql, inizialiazza componente PostgresSaver e assena l'obj a variabile checkpointer
     #checkpointer.setup() # Call this only the first time
     graph = builder.compile(checkpointer=checkpointer)
     config = {
@@ -38,14 +38,12 @@ with PostgresSaver.from_conn_string(DB_URI) as checkpointer:
     result_1 = graph.invoke(input_1, config=config)
     print(f"User: {message_1}")
     print(f"AI: {result_1['messages'][-1].content}")
-
     # Turn 2
     message_2 = "What's my name?"
     input_2 = {
         "messages": [HumanMessage(content=message_2)]
     }
     result_2 = graph.invoke(input_2, config=config)
-
     print(f"User: {message_2}")
     print(f"AI: {result_2['messages'][-1].content}")
 
