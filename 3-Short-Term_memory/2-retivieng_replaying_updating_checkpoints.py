@@ -4,7 +4,8 @@ from langgraph.checkpoint.memory import MemorySaver
 from typing import TypedDict, Literal
 from pydantic import BaseModel, Field
 
-# Define state
+
+#Define state
 class DocumentState(TypedDict):
     """State for document processing workflow"""
     document_title: str
@@ -15,42 +16,41 @@ class DocumentState(TypedDict):
     revisions_made: list[str]
     approved: bool
 
-# Structured output for analysis
-class QualityAnalysis(BaseModel):
+#Structured output for analysis
+class QualityAnalysis(BaseModel):   #template in pydantic x output llm strutturato
     """Quality analysis result"""
     score: int = Field(description="Quality score 1-10", ge=1, le=10)
     issues: list[str] = Field(description="List of issues found")
     recommendation: Literal["approve", "revise", "reject"]
 
-# Don't use gpt-4 or lower, they don't support JSON mode or JSON schemas for structured outputs
 llm = ChatOpenAI(model="gpt-4o") 
 
-# Node 1: Intake
+#Node 1: Intake
 def intake_document(state: DocumentState):
     """Receive and log document"""
     print(f"\n📄 INTAKE: Processing '{state['document_title']}'")
-    print(f"   Content length: {len(state['document_content'])} characters")
+    print(f"   Content length: { len(state['document_content']) } characters")
     return {
         "processing_stage": "intake_complete"
     }
 
-# Node 2: Initial Analysis
+#Node 2: Initial Analysis
 def analyze_quality(state: DocumentState):
     """Analyze document quality"""
     print(f"\n🔍 ANALYSIS: Evaluating quality...")
-    analyzer_llm = llm.with_structured_output(QualityAnalysis)
+    analyzer_llm = llm.with_structured_output(QualityAnalysis)   #template x output llm strutturato
     prompt = f"""Analyze this document for quality:
-        Title: {state['document_title']}
-        Content: {state['document_content']}
+        Title: { state['document_title'] }
+        Content: { state['document_content'] }
         Evaluate for:
         - Clarity and structure
         - Grammar and spelling
         - Completeness
         - Professional tone
         Provide a score (1-10) and list specific issues."""
-    analysis = analyzer_llm.invoke(prompt)
-    print(f"   Quality Score: {analysis.score}/10")
-    print(f"   Issues Found: {len(analysis.issues)}")
+    analysis = analyzer_llm.invoke(prompt)   #result in template strutturato
+    print(f" Quality Score: {analysis.score}/10")
+    print(f" Issues Found: {len(analysis.issues)}")
     return {
         "processing_stage": "analysis_complete",
         "quality_score": analysis.score,
@@ -58,7 +58,7 @@ def analyze_quality(state: DocumentState):
         "approved": analysis.recommendation == "approve"
     }
 
-# Node 3: Revision
+#Node 3: Revision
 def revise_document(state: DocumentState):
     """Revise document based on issues"""
     print(f"\n✏️  REVISION: Improving document...")
@@ -70,14 +70,14 @@ def revise_document(state: DocumentState):
         {issues_text}
         Provide an improved version (keep it concise, around same length)."""
     revised_content = llm.invoke(prompt).content
-    print(f"Revisions applied: {len(state['issues_found'])} issues addressed")
+    print(f"Revisions applied: { len(state['issues_found']) } issues addressed")
     return {
         "processing_stage": "revision_complete",
         "document_content": revised_content,
-        "revisions_made": state['issues_found']  # Track what was revised
+        "revisions_made": state['issues_found']  #Track what was revised
     }
 
-# Node 4: Final Approval
+#Node 4: Final Approval
 def finalize_document(state: DocumentState):
     """Mark document as complete"""
     print(f"\n✅ FINALIZED: Document approved and ready")
@@ -96,7 +96,7 @@ def route_after_analysis(state: DocumentState) -> Literal["revise", "finalize"]:
         print("\n→ Routing to revise (needs improvement)")
         return "revise"
 
-# Build graph
+#Build graph
 builder = StateGraph(DocumentState)
 
 builder.add_node("intake", intake_document)
@@ -117,16 +117,20 @@ builder.add_conditional_edges(
 builder.add_edge("revise", "analyze")  # Re-analyze after revision
 builder.add_edge("finalize", END)
 
-# Compile with checkpointer
+#Compile with checkpointer
 checkpointer = MemorySaver()
-graph = builder.compile(checkpointer=checkpointer)
+graph = builder.compile(checkpointer=checkpointer)   #build graph WITH CHECHPOINTER!!
 
 # ==================================================================
 # INITIAL EXECUTION
 # ==================================================================
 
 thread_id = "doc_review_001"
-config = {"configurable": {"thread_id": thread_id}}
+config = {
+    "configurable": {
+        "thread_id": thread_id
+        }
+    }
 initial_input = {
     "document_title": "Q4 Sales Report",
     "document_content": "Sales went up this quarter. We did good. Revenue increased.",
@@ -136,6 +140,7 @@ initial_input = {
     "revisions_made": [],
     "approved": False
 }
+
 result = graph.invoke(initial_input, config=config)
 
 """ Retrieving State """
@@ -207,8 +212,8 @@ print(f"✅ Replay Complete")
 print(f"Final Stage: {replay['processing_stage']}")
 print(f"Quality Score: {replay['quality_score']}/10") """
 
-
 """ Updating State """
+
 
 current_state = graph.get_state(config)
 
