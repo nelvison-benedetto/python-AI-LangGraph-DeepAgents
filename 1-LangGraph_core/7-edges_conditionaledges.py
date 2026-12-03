@@ -43,7 +43,8 @@ builder.add_node(node_b)
 builder.add_node(node_c)
 
 builder.add_edge(START, "node_a")
-builder.add_conditional_edges("node_a", shoud_continue)  #ovviamante se cui return 'node_c' allora graph andra al nodeC saltando il nodeB
+builder.add_conditional_edges("node_a", shoud_continue)  #ovviamante se cui return 'node_c' allora graph andra al nodeC saltando il nodeB. 
+#"orchestrator", create_research_workers, ["research_worker"]  #nodo da quale parte il routing | funct dynamica che decide quali worker nodes avviare | [tutti i nodi che sono i possibili targets della function(nel mio caso i Send() vanno tutti ai workers che sono node research_worker che devono lavorare in parallelo)]
 builder.add_edge("node_b", "node_c")
 builder.add_edge("node_c", END)
 #quindi visto che non ho text 'go_to_b' in state["input"], allora il flow sarà  START → node_a → [shoud_continue: "node_c"] → node_c → END

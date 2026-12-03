@@ -6,9 +6,12 @@ from langchain_openai import ChatOpenAI
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
+
+#🔥pattern Evaluator-Optimizer Pattern: un agente genera un risultato, un altro agente lo valuta e, se non è abbastanza buono riparte il cycle
+
 class OptimizationState(TypedDict):
     product_name: str
-    product_features: List[str]
+    product_features: list[str]
     target_audience: str
     current_description: str
     evaluation_result: dict
@@ -16,30 +19,30 @@ class OptimizationState(TypedDict):
     iteration_count: int
     max_iterations: int
     is_approved: bool
-    iteration_history: List[dict] 
+    iteration_history: list[dict] 
 
-class ProductDescription(BaseModel):
+class ProductDescription(BaseModel):  #template x output llm strutturato, usando pydantic
     headline: str = Field(description="Catchy headline (max 10 words)")
     description: str = Field(description="Main product description (100-150 words)")
-    key_benefits: List[str] = Field(description= "3-5 key benefits as bullet points")
+    key_benefits: list[str] = Field(description= "3-5 key benefits as bullet points")
     call_to_action: str = Field(description="Compelling call-to-action")
 
-class Evaluation(BaseModel):
+class Evaluation(BaseModel):    #template x output llm strutturato, usando pydantic
     overall_score: int = Field(description="Overall quality score 1-10", ge=1, le=10)
     clarity_score: int = Field(description="Clarity score 1-10", ge=1, le=10)
     persuasiveness_score: int = Field(description="Persuasiveness score 1-10", ge=1, le=10)
     audience_fit_score: int = Field(description="Target audience fit 1-10", ge=1, le=10)
     is_approved: bool = Field(description="Whether description meets standards (score >= 8)")
-    strengths: List[str] = Field(description="What works well")
-    weaknesses: List[str] = Field(description="What needs improvement")
+    strengths: list[str] = Field(description="What works well")
+    weaknesses: list[str] = Field(description="What needs improvement")
     specific_feedback: str = Field(description="Detailed, actionable feedback for revision")
 
 llm = ChatOpenAI(model="gpt-4o-mini")
 
 gemini_llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash-lite")
 
-# Optimizer/Generator
-def generate_description(state: OptimizationState) -> OptimizationState:
+
+def generate_description(state: OptimizationState) -> OptimizationState:   #Optimizer/Generator node
     iteration = state['iteration_count']
     print(f"\n{'='*70}")
     print(f"✍️ OPTIMIZER: Iteration {iteration}")
@@ -94,8 +97,8 @@ def generate_description(state: OptimizationState) -> OptimizationState:
         "iteration_count": iteration + 1
     }
 
-# Evaluator
-def evaluate_description(state: OptimizationState) -> OptimizationState:
+
+def evaluate_description(state: OptimizationState) -> OptimizationState:   #Evaluator node
     print(f"\n{'='*70}")
     print(f"🔍 EVALUATOR: Reviewing Description....")
     print(f"{'='*70}")
@@ -119,7 +122,6 @@ def evaluate_description(state: OptimizationState) -> OptimizationState:
         - Actionable feedback for the next iteration
         Be objective and constructive."""
     evaluation = evaluator_llm.invoke(prompt)
-
     print(f"Evaluation Results")
     print("-" * 70)
     print(f"Overall Score: {evaluation.overall_score}/10")
@@ -155,7 +157,7 @@ def evaluate_description(state: OptimizationState) -> OptimizationState:
         "iteration_history": history
     }
 
-# Decision function
+
 def should_continue(state: OptimizationState) -> Literal["optimizer", "end"]:
     if state["is_approved"]:
         print("\n✅ SUCCESS: Description Approved!")
@@ -211,4 +213,3 @@ print(f"\n {'='*70}")
 print("FINAL APPROVED DESCRIPTION")
 print(f"{'='*70}")
 print(result['current_description'])
-
