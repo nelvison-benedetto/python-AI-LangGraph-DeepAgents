@@ -47,13 +47,13 @@ def generate_description(state: OptimizationState) -> OptimizationState:   #Opti
     print(f"\n{'='*70}")
     print(f"✍️ OPTIMIZER: Iteration {iteration}")
     print(f"{'='*70}")
-    optimizer_llm = llm.with_structured_output(ProductDescription)
-    if iteration == 1:
+    optimizer_llm = llm.with_structured_output(ProductDescription)  #template x output llm strutturato 
+    if iteration == 1:   #Generator mode (first cycle)
         print("Creating initial product description...")
         prompt = f"""Create a compelling product description for:
         Product: {state['product_name']}
-        Features: {', '.join(state['product_features'])}
-        Target Audience: {state['target_audience']}
+        Features: {', '.join( state['product_features'] )}
+        Target Audience: { state['target_audience'] }
         Requirements:
         - Headline: Catchy and concise (max 10 words)
         - Description: Engaging and informative (100-150 words)
@@ -61,9 +61,9 @@ def generate_description(state: OptimizationState) -> OptimizationState:   #Opti
         - Call-to-Action: Strong, action-oriented CTA
         Make it persuasive and tailored to the target audience."""
     else:
-        print("Refining description based on evaluation feedback...\n")
+        print("Refining description based on evaluation feedback...\n")  #Optimizer node (2/2+ cycle)
         prompt = f"""Improve this product description based on feedback:
-        Product: {state['product_name']}
+        Product: { state['product_name'] }
         Target Audience: {state['target_audience']}
         CURRENT DESCRIPTION:
         {state['current_description']}
@@ -79,16 +79,16 @@ def generate_description(state: OptimizationState) -> OptimizationState:   #Opti
         2. Maintain the strengths that were working
         3. Increase scores in weak areas
         Generate an improved version that addresses all feedback."""
-    description = optimizer_llm.invoke(prompt)
+    description = optimizer_llm.invoke(prompt)   #result in format ProductDescription
     formatted_description = f"""
-        HEADLINE: {description.headline}
+        HEADLINE: {description.headline}  
         DESCRIPTION:
         {description.description}
         KEY BENEFITS:
-        {chr(10).join([f"* {benefit}" for benefit in description.key_benefits])}
+        {chr(10).join([f"* {benefit}" for benefit in description.key_benefits])}   
         CALL TO ACTION:
         {description.call_to_action}
-    """
+    """  #chr(10) corrisponde a '/n', cosi semplicemnete da mettere ogni item 'benefit' su una nuova riga
     print("Generation Description:")
     print("-"*70)
     print(formatted_description + "\n")
