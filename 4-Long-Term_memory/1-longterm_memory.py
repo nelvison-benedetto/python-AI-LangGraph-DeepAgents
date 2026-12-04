@@ -2,12 +2,14 @@
 
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, MessagesState, START, END
-from langgraph.checkpoint.memory import MemorySaver
-from langgraph.store.memory import InMemoryStore
+
+from langgraph.checkpoint.memory import MemorySaver  #x salvare gli stati delle conversazioni in RAM (short-term memory)
+from langgraph.store.memory import InMemoryStore     #x salvare informazioni persistenti tra conversazioni (long-term memory)
+from langgraph.store.base import BaseStore   #interfaccia/base class per lavorare con uno Store
+
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain.embeddings import init_embeddings
 from langchain_core.runnables import RunnableConfig
-from langgraph.store.base import BaseStore
 from typing import TypedDict, Annotated
 from operator import add
 from datetime import datetime
@@ -24,20 +26,19 @@ llm = ChatOpenAI(model="gpt-4o")
 
 class ChatMessagesState(TypedDict):
     messages: Annotated[list, add]
-    memory_context: str
+    memory_context: str   #x contenere le info recuperate dalla LTM(long-term memory)
 
-
-# Memory Retrieval Node
-def retrieve_memories(state: ChatMessagesState, config: RunnableConfig, store: BaseStore):
+#Memory Retrieval Node
+def retrieve_memories(state: ChatMessagesState, config: RunnableConfig, store: BaseStore):  # lo stato attuale del graph | config dell'esecuzione | store collegato al graph
     # Get user_id from config
-    user_id = config["configurable"].get("user_id", "default_user")
+    user_id = config["configurable"].get("user_id", "default_user")   #get id dello user
     print(f"\n{'='*70}")
     print(f"📝 MEMORY RETRIEVAL NODE")
     print(f"{'='*70}")
     print(f"Retrieving memories for user: {user_id}")
     # Search for memories
-    user_memories_namespace = (user_id, "memories")
-    memories = store.search(
+    user_memories_namespace = (user_id, "memories")   #🔥!!un namespace è uno spazio logico nel quale organizzi i dati nel LTM
+    memories = store.search(  #🔥🔥visto che ho settato lo Store con un modello di embedding, posso fare una ricerca semantica! quindi e.g.query 'What are the facts about this user?' return info dell'user
         user_memories_namespace,
         query="What are the facts about this user?"
     )
@@ -46,10 +47,9 @@ def retrieve_memories(state: ChatMessagesState, config: RunnableConfig, store: B
         print(f"✔️ Found {len(memories)} memories")
         memory_texts = []
         for i, memory in enumerate(memories, 1):
-            text = memory.value.get("text", "")
+            text = memory.value.get("text", "")  #recupera il testo di questa memoria
             print(f"{i}. {text}")
             memory_texts.append(text)
-
         memory_context = "\n".join([f"- {text}" for text in memory_texts])
     else:
         print("ℹ️ No memories found (new user)")
@@ -58,7 +58,7 @@ def retrieve_memories(state: ChatMessagesState, config: RunnableConfig, store: B
         "memory_context": memory_context
     }
 
-# Chatbot Node
+#Chatbot Node
 def chatbot (state: ChatMessagesState, config: RunnableConfig):
     user_id = config["configurable"].get("user_id", "default_user")
     print(f"\n{'='*70}")
@@ -89,7 +89,7 @@ def chatbot (state: ChatMessagesState, config: RunnableConfig):
         "messages": [response]
     }
 
-# Memory Extraction
+#Memory Extraction
 def extract_and_save_memories(state: ChatMessagesState, config: RunnableConfig, store: BaseStore):
     user_id = config["configurable"].get("user_id", "default_user")
     print(f"\n{'='*70}")
