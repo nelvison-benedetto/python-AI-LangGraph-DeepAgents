@@ -5,7 +5,7 @@ from langgraph.graph import StateGraph, MessagesState, START, END
 
 from langgraph.checkpoint.memory import MemorySaver  #x salvare gli stati delle conversazioni in RAM (short-term memory)
 from langgraph.store.memory import InMemoryStore     #x salvare informazioni persistenti tra conversazioni (long-term memory)
-from langgraph.store.base import BaseStore   #interfaccia/base class per lavorare con uno Store
+from langgraph.store.base import BaseStore   #interfaccia/base class per lavorare con uno Store, csi potrai utilizzare get()/put()/search()RICERCA SEMANTICA[X SIGNIFICATO]/delete()
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain.embeddings import init_embeddings
@@ -72,6 +72,7 @@ def chatbot (state: ChatMessagesState, config: RunnableConfig):
     print(f"{'='*70}")
     print(f"Generating response for user: {user_id}")
     memory_context = state.get("memory_context", "")  #get memory_context(il content è gia stato fatto dal retrieve_memories node) dallo state
+    # usi .get() cosi puoi settare value di fallback, altrimenti in caso non esiste il value avresti error KeyError.
     print("\n💬 GENERATING RESPONSE...")
     if memory_context:
         print("✔️ Using retrieved memories for personalization")
@@ -153,7 +154,7 @@ def extract_and_save_memories(state: ChatMessagesState, config: RunnableConfig, 
     else:
         print("ℹ️ No new facts to save")
     print(f"{'='*70}\n")
-    return state
+    return {}
 
 
 builder = StateGraph(ChatMessagesState)
