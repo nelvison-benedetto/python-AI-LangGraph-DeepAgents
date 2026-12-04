@@ -21,6 +21,12 @@ from datetime import datetime
 - A node that takes the current conversation, and extracts new memories
 """
 
+config = {
+    "configurable": {
+        "thread_id": "chat_001",
+        "user_id": "sarah"
+    }
+}
 
 llm = ChatOpenAI(model="gpt-4o")
 
@@ -59,13 +65,13 @@ def retrieve_memories(state: ChatMessagesState, config: RunnableConfig, store: B
     }
 
 #Chatbot Node
-def chatbot (state: ChatMessagesState, config: RunnableConfig):
-    user_id = config["configurable"].get("user_id", "default_user")
+def chatbot (state: ChatMessagesState, config: RunnableConfig):   
+    user_id = config["configurable"].get("user_id", "default_user")  #get id dell'user
     print(f"\n{'='*70}")
     print(f"📝 CHATBOT NODE")
     print(f"{'='*70}")
     print(f"Generating response for user: {user_id}")
-    memory_context = state.get("memory_context", "")
+    memory_context = state.get("memory_context", "")  #get memory_context(il content è gia stato fatto dal retrieve_memories node) dallo state
     print("\n💬 GENERATING RESPONSE...")
     if memory_context:
         print("✔️ Using retrieved memories for personalization")
@@ -80,7 +86,7 @@ def chatbot (state: ChatMessagesState, config: RunnableConfig):
     messages = [
         SystemMessage(content=system_prompt),
         *state["messages"]
-    ]
+    ]  #crea lista dove il tuo SystemMessage è PRIMO e poi copy gli altri mex gia esistenti che vengono dopo
     # Generate response
     response = llm.invoke(messages)
     print(f"✅ Response Generated: {response.content[:80]}...")
@@ -91,14 +97,14 @@ def chatbot (state: ChatMessagesState, config: RunnableConfig):
 
 #Memory Extraction
 def extract_and_save_memories(state: ChatMessagesState, config: RunnableConfig, store: BaseStore):
-    user_id = config["configurable"].get("user_id", "default_user")
+    user_id = config["configurable"].get("user_id", "default_user")    #get id dell'user
     print(f"\n{'='*70}")
     print(f"📝 MEMORY EXTRACTION NODE")
     print(f"{'='*70}")
     print(f"Extracting memories for user: {user_id}")
     if len(state["messages"]) >= 2:
-        user_message = state["messages"][-2].content
-        assistant_message = state["messages"][-1].content
+        user_message = state["messages"][-2].content       #estrai penultimo mex
+        assistant_message = state["messages"][-1].content  #estrai ultimo mex
     else:
         print("⚠️ Not enough messages to extract from")
         print(f"{'='*70}\n")
@@ -121,25 +127,25 @@ def extract_and_save_memories(state: ChatMessagesState, config: RunnableConfig, 
     - The assistant was helpful
     - We had a conversation
     - The user asked a question"""
-    extraction = llm.invoke(extract_prompt).content
+    extraction = llm.invoke(extract_prompt).content   #🔥🔥return all riassunto facts dell'user negli ultimi HumanMessage & AiMessage. da ancora pulire text prima di save in memory.
     print(f"Extraction result: {extraction[:80]}...")
     print("\n💾 SAVING TO STORE...")
     if "NONE" not in extraction.upper():
-        lines = [line.strip() for line in extraction.split("\n") if line.strip().startswith("-")]
+        lines = [line.strip() for line in extraction.split("\n") if line.strip().startswith("-")]   #extraction.split("\n") divide il testo in righe, line.strip() elimina gli spazi iniziali e finali, line.strip().startswith("-") mantiene soltanto le righe che iniziano con -
         saved_count = 0
         for line in lines:
-            fact = line[1:].strip()
+            fact = line[1:].strip()  #line[1:] rimuove il primo carattere, cioè il trattino. 
             if fact and len(fact) > 5:
-                memory_key = f"memory_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
-                store.put(
+                memory_key = f"memory_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"  #generi key univoca basata su data e ora
+                store.put(  #SAVE NELLA MEMORY STORE!!
                     namespace = (user_id, "memories"),
-                    key=memory_key,
+                    key= memory_key,
                     value={
                         "text": fact,
                         "timestamp": datetime.now().isoformat(),
                         "source": "conversation"
                     }
-                )
+                )  #ricordati che in tutto questo code non c'è logica x aggiornare memoria esistente (e.g.a Sarah non piace piu gli hamburger ma ora preferisce i tacos)
                 print(f"✔️ Saved: {fact}")
                 saved_count += 1
         if saved_count == 0:
@@ -161,29 +167,24 @@ builder.add_edge("retrieve_memories", "chatbot")
 builder.add_edge("chatbot", "extract_memories")
 builder.add_edge("extract_memories", END)
 
-checkpointer = MemorySaver()
+checkpointer = MemorySaver()   #create obj
+store_embeddings_model = init_embeddings("openai:text-embedding-3-small")  #INZIALIZZI MODELLO EMBEDDING OPENAI, xk le ricerche nello Store lo fai qìsemplicemnete tramite query (e.g.'Quali sono le informazioni about Sarah?')
 
-store_embeddings_model = init_embeddings("openai:text-embedding-3-small")
-
-store = InMemoryStore(
+store = InMemoryStore(   #creazione Store
     index={
         "embed": store_embeddings_model,
-        "dims": 1536,
-        "fields": ["text", "$"]
+        "dims": 1536,   #dimensione del vector (cerca nei docs del model)
+        "fields": ["text", "$"]   #campi da indicizzare per la ricerca
     }
 )
-
-graph = builder.compile(
-    checkpointer=checkpointer,
-    store = store
+graph = builder.compile(  #
+    checkpointer=checkpointer,  #x STM, memory in conversation
+    store = store  #x LTM, memory info che possono essere condivise tra conversazioni dello stesso utente
 )
 
-config = {
-    "configurable": {
-        "thread_id": "chat_001",
-        "user_id": "sarah"
-    }
-}
+
+
+
 
 # Turn 1: Introduction
 print("\n" + "-"*70)
