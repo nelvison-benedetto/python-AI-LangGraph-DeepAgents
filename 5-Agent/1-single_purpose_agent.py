@@ -236,11 +236,11 @@ def transfer_money(
 #Middlewares
 
 @wrap_model_call    #🔥trasforma la funzione in un middleware che intercetta le chiamate al modello
-def dynamic_model_selector(request: ModelRequest, handler) -> ModelResponse:  # ModelRequest->contiene le informazioni della richiesta al modello,   ModelResponse->rappresenta la risposta del modello. 
+def dynamic_model_selector(request: ModelRequest, handler) -> ModelResponse:  # ModelRequest->contiene le informazioni della richiesta al modello,   ModelResponse->rappresenta la risposta del modello.  handler è la funct x far proseguire il flow.
     """ 
         Selects model based on user's membership tier
     """
-    tier = request.runtime.context.membership_tier
+    tier = request.runtime.context.membership_tier  #🔥🔥🔥
     if tier == "platinum":
         request.override(model=platinum_model)
         print(f"[Middleware] Using PLATINUM model (gpt-4o, limitless)")
@@ -250,12 +250,12 @@ def dynamic_model_selector(request: ModelRequest, handler) -> ModelResponse:  # 
     else:
         request.override(model=basic_model)
         print(f"[Middleware] Using BASIC model (gpt-4o-mini, 512 token)")
-    return handler(request)
+    return handler(request)   #continua il flow
 
-@dynamic_prompt
-def tier_based_prompt(request: ModelRequest) -> str:
+@dynamic_prompt   #🔥seleziona dinamicamente il System Prompt
+def tier_based_prompt(request: ModelRequest) -> str:    #ModelRequest->contiene le informazioni della richiesta al modello
     """
-        Generate system prompt based on user's membership tier
+        Generate system prompt based on user's membership tier (quella che ho verificato/corretta nel middleware precedente)
     """
     tier = request.runtime.context.membership_tier
     user_name = request.runtime.context.user_name
@@ -280,23 +280,37 @@ def tier_based_prompt(request: ModelRequest) -> str:
             - Include market insights when relevant
             - Be thorough and consultative in your responses
             - Take extra time to explain complex concepts"""
-    else:  # basic
+    else:  #basic
         return base_prompt + """
             Guidelines:
             - Be concise and direct
             - Answer questions efficiently
             - Focus on the specific request
             - Keep responses brief but helpful"""
-    
-@wrap_tool_call
+
+
+#x gestire e.g. nel tool abbiamo delle eccezzioni
+# if from_balance < amount:
+#     raise ValueError("Insufficient funds")    
+@wrap_tool_call   #x handle tool errors
 def handle_tool_errors(request: ToolCallRequest, handler) -> ToolMessage:
     """
         Gracefully handles tool execution errors
     """
-    tool_name = request.tool_call['name']
+    tool_name = request.tool_call['name']   #request.tool_call contiene i dettagli della chiamata richiesta dal modello
+    #e.g.
+    #{
+    # "name": "transfer_money",
+    # "args": {
+    #     "from_account": "checking",
+    #     "to_account": "savings",
+    #     "amount": 5000
+    #  },
+    # "id": "call_123"
+    #}
     try:
         # Attempt to execute the tool
-        return handler(request)
+        return handler(request)   #prova ad eseguire il tool, se genera un'exception allora ...
     except ValueError as e:
         error_message = f"⚠️ {tool_name} failed: {str(e)}"
         print(f"[Error Handler] Caught ValueError: {e}")
@@ -319,6 +333,7 @@ def handle_tool_errors(request: ToolCallRequest, handler) -> ToolMessage:
             tool_call_id=request.tool_call["id"]
         )
 
+
 SYSTEM_PROMPT = """You are a helpful personal finance assistant.
 Your capabilities:
 - Check account balances (checking, savings, investment)
@@ -336,26 +351,27 @@ Guidelines:
 checkpointer = InMemorySaver()
 
 agent = create_agent(
-    model=basic_model,
+    model=basic_model,  #oviamente tu hai anche il middleware dynamic_model_selector che cambia il modello in base alla plan subscription dell'user
     tools=[
         get_account_balance,
         get_recent_transactions,
         calculate_budget,
         get_personalized_greeting,
         transfer_money
-    ],
+    ],  #registra tutti i tools che llm ha a disposizione
     #system_prompt=SYSTEM_PROMPT,
-    context_schema=UserContext,
+    context_schema=UserContext,  #il context dell'agent deve avere questa structure, cosi i tools/middlewares possono acccedere a request.runtime.context
     middleware=[
         dynamic_model_selector,
         tier_based_prompt,
         handle_tool_errors,
-    ],
-    response_format=ToolStrategy(FinancialResponse),
+    ],  #registra 3 middlewares
+    response_format=ToolStrategy(FinancialResponse),  #x ouput (dall'agent) strutturato secondo FinancialResponse. ToolStrategy utilizza una strategia basata su tool calling per ottenere i dati strutturati (il result sarà disponibile in  response["structured_response"] )
     checkpointer=checkpointer
 )
 
-agent_for_streaming = create_agent(
+#agent identico all'originale, ma senza  response_format=ToolStrategy(FinancialResponse)  solo x far vedere i print dei mexs e i results dei tools/middlewares in streaming
+agent_for_streaming = create_agent(  #x streming no output in ToolStrategy(FinancialResponse)
     model=basic_model,
     tools=[
         get_account_balance,
@@ -373,18 +389,19 @@ agent_for_streaming = create_agent(
     ],
     checkpointer=checkpointer
 )
+
 
 def main():
     print("=" * 60)
     print("Stage 1: Simple Finance Assistant")
     print("=" * 60)
-    alice_context = UserContext(
+    alice_context = UserContext(  #Alice's context
         user_id="user_001",
         user_name="Alice Johnson",
         membership_tier="platinum",
         preferred_currency="USD"
     )
-    bob_context = UserContext(
+    bob_context = UserContext(  #Bob's context
         user_id="user_002",
         user_name="Bob Smith",
         membership_tier="basic",
@@ -519,11 +536,14 @@ def main():
     
     for chunk in agent_for_streaming.stream(
         {"messages": [
-            {"role": "user", "content": query }
+            {
+                "role": "user", 
+                "content": query 
+            }
         ]},
         context=bob_context,
         config=bob_config, 
-        stream_mode="values"
+        stream_mode="values"  #x stato completo aggiornato, strem_mode="update" fa aggiornamenti prodotti dai singoli nodi
     ):
         lastest_message = chunk['messages'][-1]
         if lastest_message.content:
