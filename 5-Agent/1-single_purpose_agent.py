@@ -1,24 +1,28 @@
-from langchain.agents import create_agent
+from langchain.agents import create_agent   #crea un AI agent
 from langchain.tools import tool
-from dataclasses import dataclass
-from langchain.tools import ToolRuntime
-from langchain.chat_models import init_chat_model
+from dataclasses import dataclass           #definisce una classe per trasportare dati strutturati
+from langchain.tools import ToolRuntime     #permette ai tools di accedere al context e ad altre informazioni runtime
+from langchain.chat_models import init_chat_model  #inizializza un model llm
 from langchain.agents.middleware import (
-    wrap_model_call,
-    dynamic_prompt,
-    ModelRequest,
-    ModelResponse,
-    wrap_tool_call
+    wrap_model_call,    #middleware che intercetta le chiamate al modello
+    dynamic_prompt,     #middleware per generare dinamicamente il system prompt
+    ModelRequest,       #montiene le informazioni della richiesta al modello
+    ModelResponse,      #rappresenta la risposta del modello
+    wrap_tool_call      #middleware che intercetta le chiamate ai tools
 )
-from langchain_core.messages import ToolMessage
-from langchain.tools.tool_node import ToolCallRequest
+from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
+from langchain.tools.tool_node import ToolCallRequest   #contiene la richiesta di esecuzione di un tool
 from pydantic import BaseModel, Field
 from typing import Literal
-from langchain.agents.structured_output import ToolStrategy
-from langgraph.checkpoint.memory import InMemorySaver
-from langchain_core.messages import AIMessage
+from langchain.agents.structured_output import ToolStrategy     #strategia per ottenere un output strutturato
+from langgraph.checkpoint.memory import InMemorySaver   #memory STM
 
 
+#AI Agent con middleware, context dinamico, selezione dinamica del modello, gestione degli errori, tools e output strutturato.
+#Prj assistente finanziario che si comporta in mdoo differente a seconda della subscription: 
+# Basic: utilizza GPT-4o-mini, risposte brevi / Premium: utilizza GPT-4o, risposte più dettagliate / Platinum: utilizza GPT-4o, con un comportamento più approfondito
+
+#3 subscription's plan settings
 basic_model = init_chat_model(
     "gpt-4o-mini",
     temperature=0.5,
@@ -111,7 +115,6 @@ def get_account_balance(
     ) -> str:
     """
         Get the current balance for a specific account for a user
-
         Args:
             account_type: Type of account - 'checking', 'savings', or 'investment'
     """
@@ -134,7 +137,6 @@ def get_recent_transactions(
     ) -> str:
     """
         Get recent transactions for an account of a user
-
         Args:
          account_type: Type of account - savings, investment, checking
          limit: Number of transactions to return (default: 5)
@@ -154,7 +156,6 @@ def get_recent_transactions(
 def calculate_budget(monthly_income: float, expense_category: str) -> str:
     """
         Calaculate recommended budget allocation for an expense category
-
         Args:
             monthly_income: User's monthly income
             expense_category: Categories like 'housing', 'food' etc
@@ -180,16 +181,13 @@ def get_personalized_greeting(runtime: ToolRuntime[UserContext]) -> str:
     """
         Get a personalized greeting for the user. No arguments required
     """
-
     name = runtime.context.user_name
     tier = runtime.context.membership_tier
-
     tier_benefits = {
         "basic": "You have access to standard features.",
         "premium": "As a premium member, you get priority support and advanced analytics!",
         "platinum": "Welcome, platinum member! You have access to all features including personal advisor consultations.",
     }
-
     benefit_msg = tier_benefits.get(tier, "")
     return f"Hello, {name}! {benefit_msg}"
 
@@ -202,7 +200,6 @@ def transfer_money(
 ) -> str:
     """
         Transfer money between accounts
-
         Args:
             from_account: Source account ('checking', 'savings', 'investment')
             to_account: Destination account ('checking', 'savings', 'investment')
@@ -228,7 +225,8 @@ def transfer_money(
     return f"✅ Successfully transferred ${amount: .2f} from {from_account} to {to_account}"
 
 
-#define Middlewares
+#Middlewares
+
 @wrap_model_call
 def dynamic_model_selector(request: ModelRequest, handler) -> ModelResponse:
     """ 
@@ -387,7 +385,6 @@ def main():
 
     """ # Test 1: Check balance
     balance_message = "What's my checking account balance?"
-
     print(f"\nQuery: {balance_message}")
     response = agent.invoke(
         {
@@ -395,9 +392,7 @@ def main():
         },
         context=alice_context
     )
-
     print(f"🤖 Agent: {response['messages'][-1].content}") """
-
     """ # Test 2: Multi-tool query
     multi_tool_prompt = "Show me my savings balance and recent transactions"
     print(f"\n📝 Query: {multi_tool_prompt}")
@@ -406,7 +401,6 @@ def main():
         context=bob_context
     )
     print(f"🤖 Agent: {response['messages'][-1].content}") """
-
     """ # Test 3: Budget calculation
     budget_prompt = "I make $5000/month. How much should I spend on housing?"
     print(f"\n📝 Query: {budget_prompt}")
@@ -414,8 +408,6 @@ def main():
         {"messages": [{"role": "user", "content": budget_prompt}]}
     )
     print(f"🤖 Agent: {response['messages'][-1].content}") """
-
-
     """ # Test 4: Financial situation and advice
     financial_situation_query = "What's my financial situation? Check all my accounts and give me advice"
     print("\n👥 Same query, different treatment")
@@ -425,7 +417,6 @@ def main():
         context=bob_context
     )
     print(f"🤖 Agent: {response['messages'][-1].content}") """
-
     """ # Test 5: successful transfer
     successful_transfer_prompt = "Transfer $500 from checking to savings"
     print(f"\n📝 Query: '{successful_transfer_prompt}'")
@@ -435,7 +426,6 @@ def main():
         context=alice_context,
     )
     print(f"🤖 Agent: {response['messages'][-1].content}") """
-
     """ # Test 6: Error handling - insufficient funds
     insufficient_amount_prompt = "Transfer $5000 from checking to savings"
     print(f"\n📝 Query: '{insufficient_amount_prompt}' (should fail)")
@@ -445,7 +435,6 @@ def main():
         context=alice_context,
     )
     print(f"🤖 Agent: {response['messages'][-1].content}") """
-
     """ # Test 7: Error handling - same account
     print("\n📝 Query: 'Transfer $100 from checking to checking' (should fail)")
     print("-" * 40)
@@ -454,7 +443,6 @@ def main():
         context=bob_context,
     )
     print(f"🤖 Agent: {response['messages'][-1].content}") """
-
     """ # Test 8: Structured Response
     query = "What's my financial situation? Check all my accounts and give me advice"
     print("\n👥 Alice - Financial Breakdown")
@@ -463,26 +451,19 @@ def main():
         {"messages": [{"role": "user", "content": query}]},
         context=alice_context
     )
-    
     structured: FinancialResponse = response["structured_response"]
-
     print("\nSTRUCTURED RESPONSE")
     print(f"\n Summary:\n {structured.summary}")
     print(f"\n Details:\n {structured.details}")
-
     print("\n✅ Action Items:")
     for item in structured.action_items:
         print(f"* {item}")
-
     print("\n⚠️ Warnings:")
     for warning in structured.warnings:
         print(f"* {warning}")
-
     print(f"\n Confidence: {structured.confidence}") """
-
     """ # Test 9: Memory Test
     memory_config = {"configurable": {"thread_id": "alice-memory-test"}}
-
     # Turn 1
     turn1_message = "What are my account balances?"
     print(f"\n💬 Turn 1: {turn1_message}")
@@ -492,7 +473,6 @@ def main():
         config=memory_config
     )
     print(f"🤖 Agent: {response['structured_response'].details}")
-
     # Turn 2
     turn2_message = "Which account has the most money?"
     print(f"\n💬 Turn 2: {turn2_message}")
@@ -502,7 +482,6 @@ def main():
         config=memory_config
     )
     print(f"🤖 Agent: {response['structured_response'].summary}")
-
     # Turn 3
     turn3_message = "Based on what we discussed, should I move money to my savings?"
     print(f"\n💬 Turn 3: {turn3_message}")
