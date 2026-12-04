@@ -26,7 +26,7 @@ from langgraph.checkpoint.memory import InMemorySaver   #memory STM
 basic_model = init_chat_model(
     "gpt-4o-mini",
     temperature=0.5,
-    max_tokens=512
+    max_tokens=512   #max lunghezza output, 1token +-= 1english world
 )
 premium_model = init_chat_model(
     "gpt-4o",
@@ -40,14 +40,14 @@ platinum_model = init_chat_model(
 class UserContext:
     user_id: str
     user_name: str
-    membership_tier: str #'basic', 'premium', 'platinum'
+    membership_tier: str    #basic | premium | platinum
     preferred_currency: str
 
-class FinancialResponse(BaseModel):
+class FinancialResponse(BaseModel):  #template in pydantic x output llm strutturato
     summary: str = Field(description="A brief summary of the response (1 - 2 sentences)")
     details: str = Field(description= "Detailed explanation or data")
     action_items: list[str] = Field(
-        default_factory=list,
+        default_factory=list,   #lista vuota [] iniziale
         description="List of recommended actions the user should take"
     )
     warnings: list[str] = Field(
@@ -59,7 +59,7 @@ class FinancialResponse(BaseModel):
         description="Confidence level in the advice provided"
     )
 
-USER_DATABASE = {
+USER_DATABASE = {   #sample db
     "user_001": {
         "name": "Alice Johnson",
         "accounts": {
@@ -110,8 +110,8 @@ USER_DATABASE = {
 
 @tool
 def get_account_balance(
-    account_type: str,
-    runtime: ToolRuntime[UserContext]
+    account_type: str,   #e.g. "checking"
+    runtime: ToolRuntime[UserContext]  #quando il tool viene eseguito, ToolRuntime consegna al tool tutte le info in UserContext.
     ) -> str:
     """
         Get the current balance for a specific account for a user
@@ -121,7 +121,7 @@ def get_account_balance(
     user_id = runtime.context.user_id
     currency = runtime.context.preferred_currency
     user_data = USER_DATABASE.get(user_id, {})
-    balance = user_data.get("accounts", {}).get(account_type.lower())
+    balance = user_data.get("accounts", {}).get( account_type.lower() )   #get e.g."2500.00"
     if balance is not None:
         if currency == "EUR":
             balance = balance * 0.92 
@@ -133,7 +133,7 @@ def get_account_balance(
 def get_recent_transactions(
     account_type: str, 
     limit: int = 5,
-    runtime: ToolRuntime[UserContext] = None
+    runtime: ToolRuntime[UserContext] = None  #quando il tool viene eseguito, ToolRuntime consegna al tool tutte le info in UserContext.
     ) -> str:
     """
         Get recent transactions for an account of a user
@@ -223,6 +223,7 @@ def transfer_money(
         raise ValueError(f"Insufficient funds. {from_account} balance: ${from_balance: .2f}")
     # Simulate successful transfer
     return f"✅ Successfully transferred ${amount: .2f} from {from_account} to {to_account}"
+
 
 
 #Middlewares
