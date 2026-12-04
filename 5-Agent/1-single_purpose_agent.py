@@ -1,9 +1,7 @@
 from langchain.agents import create_agent
 from langchain.tools import tool
-
 from dataclasses import dataclass
 from langchain.tools import ToolRuntime
-
 from langchain.chat_models import init_chat_model
 from langchain.agents.middleware import (
     wrap_model_call,
@@ -14,13 +12,10 @@ from langchain.agents.middleware import (
 )
 from langchain_core.messages import ToolMessage
 from langchain.tools.tool_node import ToolCallRequest
-
 from pydantic import BaseModel, Field
 from typing import Literal
 from langchain.agents.structured_output import ToolStrategy
-
 from langgraph.checkpoint.memory import InMemorySaver
-
 from langchain_core.messages import AIMessage
 
 
@@ -29,12 +24,10 @@ basic_model = init_chat_model(
     temperature=0.5,
     max_tokens=512
 )
-
 premium_model = init_chat_model(
     "gpt-4o",
     max_tokens=2048
 )
-
 platinum_model = init_chat_model(
     "gpt-4o"
 )
@@ -47,25 +40,20 @@ class UserContext:
     preferred_currency: str
 
 class FinancialResponse(BaseModel):
-
     summary: str = Field(description="A brief summary of the response (1 - 2 sentences)")
     details: str = Field(description= "Detailed explanation or data")
-
     action_items: list[str] = Field(
         default_factory=list,
         description="List of recommended actions the user should take"
     )
-
     warnings: list[str] = Field(
         default_factory=list,
         description="Any warnings or concerns to highlight"
     )
-
     confidence: Literal["high", "medium", "low"] = Field(
         default="high",
         description="Confidence level in the advice provided"
     )
-
 
 USER_DATABASE = {
     "user_001": {
@@ -115,37 +103,28 @@ USER_DATABASE = {
     },
 }
 
-"""
-Define Tools
-"""
 
 @tool
 def get_account_balance(
     account_type: str,
     runtime: ToolRuntime[UserContext]
     ) -> str:
-
     """
         Get the current balance for a specific account for a user
 
         Args:
             account_type: Type of account - 'checking', 'savings', or 'investment'
     """
-
     user_id = runtime.context.user_id
     currency = runtime.context.preferred_currency
     user_data = USER_DATABASE.get(user_id, {})
-
     balance = user_data.get("accounts", {}).get(account_type.lower())
-
     if balance is not None:
         if currency == "EUR":
             balance = balance * 0.92 
             return f"Your {account_type} account balance is €{balance:,.2f}"
         return f"Your {account_type} account balance is ${balance:,.2f}"
-    
     return f"Unknown account type: {account_type}. Available: checking, savings, investment"
-
 
 @tool
 def get_recent_transactions(
@@ -153,7 +132,6 @@ def get_recent_transactions(
     limit: int = 5,
     runtime: ToolRuntime[UserContext] = None
     ) -> str:
-
     """
         Get recent transactions for an account of a user
 
@@ -161,27 +139,19 @@ def get_recent_transactions(
          account_type: Type of account - savings, investment, checking
          limit: Number of transactions to return (default: 5)
     """
-
-    
     user_id = runtime.context.user_id
     user_data = USER_DATABASE.get(user_id, {})
-
     account_transactions = user_data.get("transactions", {}).get(account_type.lower(), [])[:limit]
-
     if not account_transactions:
         return f"No transactions found for {account_type}"
-    
     result = f"Recent transactions for {account_type}:\n"
-
     for t in account_transactions:
         sign = "+" if t["amount"] > 0 else ""
         result += f"{t['date']}: {t['description']} ({sign}${t['amount']:,.2f})\n"
-
     return result
 
 @tool
 def calculate_budget(monthly_income: float, expense_category: str) -> str:
-    
     """
         Calaculate recommended budget allocation for an expense category
 
@@ -189,7 +159,6 @@ def calculate_budget(monthly_income: float, expense_category: str) -> str:
             monthly_income: User's monthly income
             expense_category: Categories like 'housing', 'food' etc
     """
-
     allocations = {
         "housing": 0.30,
         "food": 0.12,
@@ -200,13 +169,10 @@ def calculate_budget(monthly_income: float, expense_category: str) -> str:
         "healthcare": 0.05,
         "other": 0.10,
     }
-
     percentage = allocations.get(expense_category.lower())
     if percentage is None:
         return f"Unknown category: {expense_category}. Available {', '.join(allocations.keys())}"
-    
     recommended = monthly_income * percentage
-
     return f"Recommended {expense_category} budget: ${recommended:,.2f}/month ({percentage*100:.0f}% of income)"
 
 @tool
@@ -242,58 +208,42 @@ def transfer_money(
             to_account: Destination account ('checking', 'savings', 'investment')
             amount: Amount to transfer (must be positive)
     """
-
     if amount <= 0:
         raise ValueError("Transfer amount must be positive")
-    
     if amount > 10000:
         raise ValueError("Transfer amount exceeds the daily limit of $10,000")
-    
     if from_account.lower() == to_account.lower():
         raise ValueError("Cannot transfer to the same account")
-    
-
     user_id = runtime.context.user_id
     user_data = USER_DATABASE.get(user_id, {})
     accounts = user_data.get("accounts", {})
-
     from_balance = accounts.get(from_account.lower())
-
     if from_balance is None:
         raise ValueError(f"Source account '{from_account}' not found")
-    
     if to_account.lower() not in accounts:
         raise ValueError(f"Destination account '{to_account}' not found")
-    
     if from_balance < amount:
         raise ValueError(f"Insufficient funds. {from_account} balance: ${from_balance: .2f}")
-    
     # Simulate successful transfer
     return f"✅ Successfully transferred ${amount: .2f} from {from_account} to {to_account}"
 
 
-"""
-Define Middlewares
-"""
+#define Middlewares
 @wrap_model_call
 def dynamic_model_selector(request: ModelRequest, handler) -> ModelResponse:
     """ 
         Selects model based on user's membership tier
     """
-
     tier = request.runtime.context.membership_tier
-
     if tier == "platinum":
         request.override(model=platinum_model)
         print(f"[Middleware] Using PLATINUM model (gpt-4o, limitless)")
     elif tier == "premium":
         request.override(model=premium_model)
         print(f"[Middleware] Using PREMIUM model (gpt-4o, 2048 tokens)")
-
     else:
         request.override(model=basic_model)
         print(f"[Middleware] Using BASIC model (gpt-4o-mini, 512 token)")
-
     return handler(request)
 
 @dynamic_prompt
@@ -301,40 +251,31 @@ def tier_based_prompt(request: ModelRequest) -> str:
     """
         Generate system prompt based on user's membership tier
     """
-
     tier = request.runtime.context.membership_tier
     user_name = request.runtime.context.user_name
-
     base_prompt = f"""You are a personal finance assistant helping {user_name}.
-
             Your capabilities:
             - Check account balances (checking, savings, investment)
             - View recent transactions
             - Calculate budget recommendations
             - Provide personalized greetings"""
-		
     if tier == "premium":
         return base_prompt + """
-
             PREMIUM MEMBER BENEFITS:
             - Provide helpful explanations with your responses
             - Offer occasional tips for financial improvement
             - Be friendly and informative
             - Balance detail with brevity"""
-
     elif tier == "platinum":
         return base_prompt + """
-
             PLATINUM MEMBER BENEFITS:
             - Provide detailed, comprehensive financial analysis
             - Offer proactive suggestions for wealth growth
             - Include market insights when relevant
             - Be thorough and consultative in your responses
             - Take extra time to explain complex concepts"""
-
     else:  # basic
         return base_prompt + """
-
             Guidelines:
             - Be concise and direct
             - Answer questions efficiently
@@ -346,13 +287,10 @@ def handle_tool_errors(request: ToolCallRequest, handler) -> ToolMessage:
     """
         Gracefully handles tool execution errors
     """
-
     tool_name = request.tool_call['name']
-
     try:
         # Attempt to execute the tool
         return handler(request)
-
     except ValueError as e:
         error_message = f"⚠️ {tool_name} failed: {str(e)}"
         print(f"[Error Handler] Caught ValueError: {e}")
@@ -360,7 +298,6 @@ def handle_tool_errors(request: ToolCallRequest, handler) -> ToolMessage:
             content=error_message,
             tool_call_id=request.tool_call["id"]
         )
-    
     except KeyError as e:
         error_message = f"⚠️ {tool_name} error: Required data not found - {str(e)}"
         print(f"[Error Handler] Caught KeyError: {e}")
@@ -368,7 +305,6 @@ def handle_tool_errors(request: ToolCallRequest, handler) -> ToolMessage:
             content=error_message,
             tool_call_id=request.tool_call["id"]
         )
-    
     except Exception as e:
         error_message = f"⚠️ {tool_name} encountered an error. Please try again or contact support"
         print(f"[Error Handler] Caught Unexpected error: {type(e).__name__}- {e}")
@@ -376,17 +312,13 @@ def handle_tool_errors(request: ToolCallRequest, handler) -> ToolMessage:
             content=error_message,
             tool_call_id=request.tool_call["id"]
         )
-    
-
 
 SYSTEM_PROMPT = """You are a helpful personal finance assistant.
-
 Your capabilities:
 - Check account balances (checking, savings, investment)
 - View recent transactions
 - Calculate budget recommendations
 - Provide personalized greetings
-
 Guidelines:
 - Be helpful and informative
 - Always start by greeting the user 
@@ -440,14 +372,12 @@ def main():
     print("=" * 60)
     print("Stage 1: Simple Finance Assistant")
     print("=" * 60)
-
     alice_context = UserContext(
         user_id="user_001",
         user_name="Alice Johnson",
         membership_tier="platinum",
         preferred_currency="USD"
     )
-
     bob_context = UserContext(
         user_id="user_002",
         user_name="Bob Smith",
@@ -586,7 +516,6 @@ def main():
 
     # Test 10: Streaming
     bob_config = {"configurable": {"thread_id": "bob-002"}}
-
     query = "What's my financial situation? Check all my accounts and give me advice"
 
     """ for chunk in agent_for_streaming.stream(
@@ -610,13 +539,11 @@ def main():
         stream_mode="values"
     ):
         lastest_message = chunk['messages'][-1]
-
         if lastest_message.content:
             print(f"Agent: {lastest_message.content}")
         elif lastest_message.tool_calls:
             print(f"Calling tools: {[tool_call['name'] for tool_call in lastest_message.tool_calls]}")
 
-
-
 if __name__ == "__main__":
     main()
+
