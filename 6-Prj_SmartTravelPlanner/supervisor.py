@@ -1,5 +1,5 @@
 """
-Supervisor Agent
+SUPERVISOR Agent
 The main orchestrating agent that coordinates specialized subagents
 to create comprehensive travel plans.
 This implements the SubAgents pattern where:
@@ -94,14 +94,12 @@ def search_activities(request: str) -> str:
 @tool
 def create_itinerary(request: str) -> str:
     """Create and organize a trip itinerary.
-    
     Use this to organize flights, hotels, and activities into a cohesive plan.
     Pass the full context including:
     - All selected components (flight, hotel, activities)
     - Number of days
     - Trip pace preference (relaxed, moderate, packed)
     - Any scheduling preferences
-    
     Example: "Create a 5-day Tokyo itinerary with the selected hotel and activities"
     """
     agents = get_agents()
