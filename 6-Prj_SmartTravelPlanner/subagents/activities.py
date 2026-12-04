@@ -1,17 +1,15 @@
+from langchain.agents import create_agent
+from langchain.tools import tool
+from tools.mock_data import get_activities, get_restaurants
+
 """
 Activities Agent
-
 Specialized agent for discovering things to do, attractions, and restaurants.
 Handles natural language queries about experiences and dining.
-
 - search_activities
 - search_restaurants
 - get_activity_recommendations
 """
-
-from langchain.agents import create_agent
-from langchain.tools import tool
-from tools.mock_data import get_activities, get_restaurants
 
 @tool
 def search_activities(
