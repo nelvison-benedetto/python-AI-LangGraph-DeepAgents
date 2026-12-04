@@ -1,4 +1,4 @@
-from langchain.agents import create_agent   #crea un AI agent
+from langchain.agents import create_agent   #create un AI agent
 from langchain.tools import tool
 from dataclasses import dataclass           #definisce una classe per trasportare dati strutturati
 from langchain.tools import ToolRuntime     #permette ai tools di accedere al context e ad altre informazioni runtime

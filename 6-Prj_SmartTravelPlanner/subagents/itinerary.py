@@ -61,10 +61,10 @@ def optimize_route(locations: str) -> str:
         Suggested visiting order with reasoning
     """
     location_list = [loc.strip() for loc in locations.split(",")]
-    # Demo results (hardcoded-in for demo purposes - Tokyo based)
-    # Use proper location analysis tool in real-world scenario
+    #Demo results (hardcoded-in for demo purposes - Tokyo based)
+    #Use proper location analysis tool in real-world scenario
     result = """🗺️ OPTIMIZED ROUTE SUGGESTION:"""
-    # For demo purposes, just provide logical grouping advice
+    #For demo purposes, just provide logical grouping advice
     result += f"📍 Locations to visit: {', '.join(location_list)}\n\n"
     result += "💡 Optimization tips:\n"
     result += "• Group nearby locations together to minimize travel time\n"
@@ -148,6 +148,7 @@ When creating itineraries:
 Your goal is to create a realistic, enjoyable schedule - not an exhausting checklist. 
 Quality experiences matter more than quantity."""
 
+
 def create_itinerary_agent(model):
     """Create and return the itinerary agent"""
     return create_agent(
@@ -155,4 +156,3 @@ def create_itinerary_agent(model):
         tools=[create_daily_schedule, optimize_route, generate_trip_summary],
         system_prompt=ITINERARY_AGENT_PROMPT
     )
-

@@ -1,6 +1,6 @@
-from langchain.agents import create_agent
+from langchain.agents import create_agent  #create un AI agent
 from langchain.tools import tool
-from tools.mock_data import get_activities, get_restaurants
+from tools.mock_data import get_activities, get_restaurants  #functs Python che recuperano dati simulati
 
 """
 Activities Agent
@@ -25,41 +25,42 @@ def search_activities(
     Returns:
         Available activities with details
     """
-    activities = get_activities(destination)
+    activities = get_activities(destination)  #e.g.get_activities("Tokyo") puo restituire 10 fake attività
     if not activities:
         return f"No activities found in {destination}. Please check the destination name"
     # Filter by interests if specified
     if interests:
-        interests_lower = [i.lower() for i in interests]
+        interests_lower = [i.lower() for i in interests]   #trasformali in lowercase
         filtered = []
         for activity in activities:
-            if any(interest in [bf.lower() for bf in activity.get("best_for", [])] for interest in interests_lower):
-                filtered.append(activity)
+            if any(interest in [bf.lower() for bf in activity.get("best_for", [])] for interest in interests_lower):   #activity.get("best_for", [])->recupera il valore associato alla chiave best_for,  [bf.lower() for bf in activity.get("best_for", [])] ->trasforma tutti gli elems in lowercase, any()->return True se almeno un elemento soddisfa la condizione.
+                filtered.append(activity)   #aggiunge l'attivita ai risultati filtrati
             elif any(interest in activity.get("category", "").lower() for interest in interests_lower):
                 filtered.append(activity)
         if filtered:
             activities = filtered
-    # Filter by budget if specified
+    #Filter by budget if specified
     if budget_max:
-        activities = [a for a in activities if a["price"] <= budget_max]
+        activities = [a for a in activities if a["price"] <= budget_max]  #mantiene solo le attivita che costano max 30dollars
     if not activities:
         return "No activities match your criteria. Try adjusting your interests or budget"
-    # Format results
+    #Format results
     results = [f"Found {len(activities)} activity/activities in {destination}:\n"]
     for activity in activities:
         price_str = f"${activity['price']}" if activity['price'] > 0 else "FREE"
         result = f"""
-🎯 {activity['name']}
-   📂 Category: {activity['category']}
-   ⏱️ Duration: {activity['duration']}
-   💰 Price: {price_str}
-   ⭐ Rating: {activity['rating']}/5
-   📍 Location: {activity['location']}
-   🏷️ Best for: {', '.join(activity['best_for'])}
-   📝 {activity['description']}
-"""
+        🎯 {activity['name']}
+        📂 Category: {activity['category']}
+        ⏱️ Duration: {activity['duration']}
+        💰 Price: {price_str}
+        ⭐ Rating: {activity['rating']}/5
+        📍 Location: {activity['location']}
+        🏷️ Best for: {', '.join(activity['best_for'])}
+        📝 {activity['description']}
+        """
         results.append(result)
     return "\n".join(results)
+
 
 @tool
 def search_restaurants(
@@ -75,19 +76,19 @@ def search_restaurants(
     Returns:
         Restaurant recommendations with details
     """
-    restaurants = get_restaurants(destination)
+    restaurants = get_restaurants(destination)  #fake restaurants x target destination
     if not restaurants:
         return f"No restaurant data available for {destination}"
-    # Filter by cuisine if specified
+    #Filter by cuisine if specified
     if cuisine:
         cuisine_lower = cuisine.lower()
-        restaurants = [r for r in restaurants if cuisine_lower in r['cuisine'].lower()]
-    # Filter by price range if specified
+        restaurants = [r for r in restaurants if cuisine_lower in r['cuisine'].lower()]  #filtra i restaurants x the target cousine
+    #Filter by price range if specified
     if price_range:
-        restaurants = [r for r in restaurants if r["price_range"] == price_range]
+        restaurants = [r for r in restaurants if r["price_range"] == price_range]  #filtra i restaurants x price range
     if not restaurants:
         return "No restaurants match your criteria. Try adjusting your filters"
-    # Format Results
+    #Format Results
     results = [f"Found {len(restaurants)} restaurant(s) in {destination}:\n"]
     for restaurant in restaurants:
         result = f"""
@@ -116,7 +117,7 @@ def get_activity_recommendations(
     Returns:
         Curated list of must-do activities
     """
-    activities = get_activities(destination)
+    activities = get_activities(destination)  #fake activities x target destination
     if not activities:
         return f"No activities found in {destination}"
     # Map trip style to relevant interests
@@ -128,7 +129,7 @@ def get_activity_recommendations(
         "family": ["families", "kids", "entertainment"],
     }
     interests = style_mapping.get(trip_style.lower(), ["culture", "food"])
-    # Socre activites based on relevance
+    #Socre activites based on relevance
     scored = []
     for activity in activities:
         score = 0
@@ -137,18 +138,17 @@ def get_activity_recommendations(
                 score+= 2
             if interest in activity.get("category", "").lower():
                 score+=1
-        
         score += activity.get("rating", 0)
         scored.append((activity, score))
-    # Sort by score and get top recommendations
-    scored.sort(key=lambda x:x[1], reverse=True)
-    top_activities = [a[0] for a in scored[:num_days * 2]]
+    #Sort by score and get top recommendations
+    scored.sort(key=lambda x:x[1], reverse=True)   #x ordinare la lista scored in base al punteggio (score), dal più alto al più basso
+    top_activities = [ a[0] for a in scored[:num_days * 2] ]  #x ordinare le attività per punteggio decrescente, hai selezionato le prime 6 (se il viaggio dura 3 giorni) e hai estratto solamente i dati delle attività (solo il [0] cioè {"name": "Tokyo Museum"} ed escludendo il [1] cioè lo score)
     result = f"""🌟 TOP {len(top_activities)} ACTIVITIES for a {trip_style} trip to {destination}: """
     for i, activity in enumerate(top_activities, 1):
-                price_str = f"${activity['price']}" if activity['price'] > 0 else "FREE"
-                result += f"""{i}. {activity['name']}
-                        {activity['category']} | {activity['duration']} | {price_str}
-                        {activity['description']}"""    
+        price_str = f"${activity['price']}" if activity['price'] > 0 else "FREE"
+        result += f"""{i}. {activity['name']}
+                {activity['category']} | {activity['duration']} | {price_str}
+                {activity['description']}"""    
     return result
     
 
@@ -167,9 +167,9 @@ When responding:
 Be enthusiastic but practical. Help travelers make the most of their time with specific, actionable recommendations.
 Consider logistics - don't recommend activities on opposite sides of the city for the same day."""
 
+
 def create_activities_agent(model):
     """Create and return the activities agent"""
-
     return create_agent(
         model,
         tools=[search_activities, search_restaurants, get_activity_recommendations],
