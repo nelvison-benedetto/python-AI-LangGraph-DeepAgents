@@ -6,7 +6,7 @@ from langchain.chat_models import init_chat_model  #inizializza un model llm
 from langchain.agents.middleware import (
     wrap_model_call,    #middleware che intercetta le chiamate al modello
     dynamic_prompt,     #middleware per generare dinamicamente il system prompt
-    ModelRequest,       #montiene le informazioni della richiesta al modello
+    ModelRequest,       #contiene le informazioni della richiesta al modello
     ModelResponse,      #rappresenta la risposta del modello
     wrap_tool_call      #middleware che intercetta le chiamate ai tools
 )
@@ -143,7 +143,7 @@ def get_recent_transactions(
     """
     user_id = runtime.context.user_id
     user_data = USER_DATABASE.get(user_id, {})
-    account_transactions = user_data.get("transactions", {}).get(account_type.lower(), [])[:limit]
+    account_transactions = user_data.get("transactions", {}).get(account_type.lower(), [])[:limit]  #e.g. se limit è 3, allora prendi solo gli ultimi 3
     if not account_transactions:
         return f"No transactions found for {account_type}"
     result = f"Recent transactions for {account_type}:\n"
@@ -151,11 +151,18 @@ def get_recent_transactions(
         sign = "+" if t["amount"] > 0 else ""
         result += f"{t['date']}: {t['description']} ({sign}${t['amount']:,.2f})\n"
     return result
+    #e.g.
+    #"""
+    # Recent transactions for checking:
+    # 2025-01-15: Grocery Store (-$85.50)
+    # 2025-01-14: Direct Deposit (+$3,200.00)
+    # 2025-01-13: Electric Bill (-$120.00)
+    #"""
 
 @tool
 def calculate_budget(monthly_income: float, expense_category: str) -> str:
     """
-        Calaculate recommended budget allocation for an expense category
+        Calaculate recommended budget allocation for an expense category (non gli serve sapere le info dell'user in UserContext)
         Args:
             monthly_income: User's monthly income
             expense_category: Categories like 'housing', 'food' etc
@@ -177,7 +184,7 @@ def calculate_budget(monthly_income: float, expense_category: str) -> str:
     return f"Recommended {expense_category} budget: ${recommended:,.2f}/month ({percentage*100:.0f}% of income)"
 
 @tool
-def get_personalized_greeting(runtime: ToolRuntime[UserContext]) -> str:
+def get_personalized_greeting(runtime: ToolRuntime[UserContext]) -> str:  #quando il tool viene eseguito, ToolRuntime consegna al tool tutte le info in UserContext.
     """
         Get a personalized greeting for the user. No arguments required
     """
@@ -188,7 +195,7 @@ def get_personalized_greeting(runtime: ToolRuntime[UserContext]) -> str:
         "premium": "As a premium member, you get priority support and advanced analytics!",
         "platinum": "Welcome, platinum member! You have access to all features including personal advisor consultations.",
     }
-    benefit_msg = tier_benefits.get(tier, "")
+    benefit_msg = tier_benefits.get(tier, "")  #get value in dict tier_benefits
     return f"Hello, {name}! {benefit_msg}"
 
 @tool
@@ -196,7 +203,7 @@ def transfer_money(
     from_account: str,
     to_account: str,
     amount: float,
-    runtime: ToolRuntime[UserContext]
+    runtime: ToolRuntime[UserContext]   #quando il tool viene eseguito, ToolRuntime consegna al tool tutte le info in UserContext.
 ) -> str:
     """
         Transfer money between accounts
@@ -221,15 +228,15 @@ def transfer_money(
         raise ValueError(f"Destination account '{to_account}' not found")
     if from_balance < amount:
         raise ValueError(f"Insufficient funds. {from_account} balance: ${from_balance: .2f}")
-    # Simulate successful transfer
+    #ok simulated successful transfer
     return f"✅ Successfully transferred ${amount: .2f} from {from_account} to {to_account}"
 
 
 
 #Middlewares
 
-@wrap_model_call
-def dynamic_model_selector(request: ModelRequest, handler) -> ModelResponse:
+@wrap_model_call    #🔥trasforma la funzione in un middleware che intercetta le chiamate al modello
+def dynamic_model_selector(request: ModelRequest, handler) -> ModelResponse:  # ModelRequest->contiene le informazioni della richiesta al modello,   ModelResponse->rappresenta la risposta del modello. 
     """ 
         Selects model based on user's membership tier
     """
