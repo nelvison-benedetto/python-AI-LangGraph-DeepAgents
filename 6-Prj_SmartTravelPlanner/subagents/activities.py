@@ -91,14 +91,14 @@ def search_restaurants(
     results = [f"Found {len(restaurants)} restaurant(s) in {destination}:\n"]
     for restaurant in restaurants:
         result = f"""
-🍽️ {restaurant['name']}
-   🍳 Cuisine: {restaurant['cuisine']}
-   💰 Price: {restaurant['price_range']}
-   ⭐ Rating: {restaurant['rating']}/5
-   📍 Neighborhood: {restaurant['neighborhood']}
-   🏷️ Best for: {', '.join(restaurant['best_for'])}
-   📝 {restaurant['description']}
-"""
+        🍽️ {restaurant['name']}
+        🍳 Cuisine: {restaurant['cuisine']}
+        💰 Price: {restaurant['price_range']}
+        ⭐ Rating: {restaurant['rating']}/5
+        📍 Neighborhood: {restaurant['neighborhood']}
+        🏷️ Best for: {', '.join(restaurant['best_for'])}
+        📝 {restaurant['description']}
+        """
         results.append(result)
     return "\n".join(results)
 
