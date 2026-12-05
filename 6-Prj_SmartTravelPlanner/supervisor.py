@@ -1,3 +1,8 @@
+from langchain.agents import create_agent
+from langchain.tools import tool
+from langchain.chat_models import init_chat_model  #interfaccia sigola che va bene sia x openai/claude/ect, usi solo questa.
+from langgraph.checkpoint.memory import InMemorySaver  #STM(short-term memory)
+
 """
 SUPERVISOR Agent
 The main orchestrating agent that coordinates specialized subagents
@@ -8,10 +13,7 @@ This implements the SubAgents pattern where:
 - Results flow back to supervisor for synthesis
 """
 
-from langchain.agents import create_agent
-from langchain.tools import tool
-from langchain.chat_models import init_chat_model  #interfaccia sigola che va bene sia x openai/claude/ect usi solo questa.
-from langgraph.checkpoint.memory import InMemorySaver  #STM(short-term memory)
+#i quattro specialisti( search_flights(),search_hotels(),search_activities(),create_itinerary() ) sono agenti autonomi, ma il Supervisor li utilizza attraverso quattro Tools.
 
 from subagents import (
     create_flights_agent,
@@ -20,29 +22,29 @@ from subagents import (
     create_itinerary_agent,
 )
 
-_agents = None
+_agents = None   #var globale
 
 def initialize_agents(model_name: str = "openai:gpt-4o-mini"):
     """Initialize the model and all subagents"""
     model = init_chat_model(model_name)
     return {
         "model": model,
-        "flights_agent": create_flights_agent(model),
+        "flights_agent": create_flights_agent(model),  #gli passi il model llm
         "hotels_agent": create_hotels_agent(model),
         "activities_agent": create_activities_agent(model),
         "itinerary_agent": create_itinerary_agent(model),
-    }
+    }  #salvi all in dict, bc cosi puoi accedere con e.g.agents["flights_agent"]
 
 def get_agents():
     """Get or initialize agents"""
-    global _agents
+    global _agents  #utilizzi la var globale
     if _agents is None:
-        _agents = initialize_agents()
+        _agents = initialize_agents()  #inizializza all
     return _agents
 
 #Wrap Each SubAgent in a Tool
 
-@tool
+@tool   #🔥🔥trasformiamo agente specializzato (agents["flights_agent"]) in uno strumento @Tool utilizzabile dal Supervisor agent!
 def search_flights(request: str) -> str:
     """Search for flights to a destination.
     Use this when the user needs to find flights. Pass the full context including:
@@ -53,10 +55,10 @@ def search_flights(request: str) -> str:
     Example: "Find flights to Tokyo, budget around $800, prefer direct flights"
     """
     agents = get_agents()
-    result = agents["flights_agent"].invoke({
-        "messages": [{"role": "user", "content": request}]
+    result = agents["flights_agent"].invoke({  #esegui agent target passando l'input
+        "messages": [{"role": "user", "content": request}]  #e.g.Supervisor ha ricevuto prompt "I want to travel to Tokyo for 5 days.My budget is $2000.Find me flights.", lo ha elaborato e ha deciso che vuole utilizzare questo sub-agent quindi gli passa la request "Find flights to Tokyo for 5 days, considering a total budget of $2000."
     })
-    return result["messages"][-1].text
+    return result["messages"][-1].text  #last mex, la risposta del sub-agent target
 
 @tool
 def search_hotels(request: str) -> str:
@@ -152,13 +154,13 @@ def create_supervisor_agent(
     Returns:
         Configured supervisor agent
     """
-    global _agents
+    global _agents   #global var
     _agents = initialize_agents(model_name)
-    supervisor = create_agent(
+    supervisor = create_agent(  #create ai agent
         _agents["model"],
         tools=[search_flights, search_hotels, search_activities, create_itinerary],
         system_prompt=SUPERVISOR_PROMPT,
-        checkpointer = InMemorySaver() if use_memory else None
+        checkpointer = InMemorySaver() if use_memory else None   #STM(short-term memory)
     )
     return supervisor
 
