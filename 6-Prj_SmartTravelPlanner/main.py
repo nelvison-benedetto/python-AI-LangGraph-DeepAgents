@@ -1,5 +1,5 @@
-import uuid
-from supervisor import create_supervisor_agent
+import uuid   #x Universally Unique Identifier
+from supervisor import create_supervisor_agent   #ur custom creation of supervisor agent
 
 def stream_response(agent, query: str, config: dict):
     """Stream the agent's response and print messages"""
@@ -22,25 +22,25 @@ def stream_response(agent, query: str, config: dict):
 
 def main():
     """Run an interactive mode for queries"""
-    print("\n"+ "=" * 70)
+    print("\n"+ "="*70)
     print("SMART TRAVEL PLANNER - Interactive Mode")
-    print("=" * 70 + "\n")
+    print("="*70 + "\n")
     print("Initializing agents....")
     try:
         supervisor = create_supervisor_agent(
             model_name="openai:gpt-4o-mini",
-            use_memory=True
+            use_memory=True   #ability il checkpoint
         )
         print("✅ Ready! Type your planning questions.\n")
         print("Commands: 'quit' to exit, 'new' for new conversation\n")
     except Exception as e:
         print(f"❌ Error: {e}")
         return
-    thread_id = str(uuid.uuid4())
-    config = {"configurable": {"thread_id": thread_id}}
+    thread_id = str(uuid.uuid4())   #generate uuid convertito in str, xk ogni thread saved in memory ha bisogno di un udentificativo unico
+    config = {"configurable": {"thread_id": thread_id}}  #config
     while True:
         try:
-            query = input("\n👤 You: ").strip()
+            query = input("\n👤 You: ").strip()  #input() aspetta che l'utente scriva qualcosa nel terminal
             if query.lower() == "quit":
                 print("\n👋 Goodbye! Happy Travels!")
                 break
@@ -52,11 +52,10 @@ def main():
             elif not query:
                 continue
             stream_response(supervisor, query, config)
-        except KeyboardInterrupt:
+        except KeyboardInterrupt:  #esct btn
             print("\n\n👋 Goodbye!")
             break
 
 if __name__ == "__main__":
     main()
 
-    
